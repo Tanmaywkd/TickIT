@@ -13,13 +13,16 @@ const ref = (title) => { const i = title.indexOf("#"); return i >= 0 ? title.sli
 
 // Server-written bodies are English. In Hindi keep only the human part: the place ("Hostel 9, room 931" → "हॉस्टल 9, रूम 931")
 // and notes people typed; drop the stock "Same problem? Tap Me too." line (the title already says it).
-const localBody = (n, t) => n.body
-  .split(" · ")[0]
-  .replace(/\bHostel (\d+)/g, (_, h) => t("hostel_n", { n: h }))
-  .replace(/\broom (\w+)/g, (_, r) => `${t("detail_room")} ${r}`);
+const localBody = (n, t, ut) => {
+  const first = n.body.split(" · ")[0];
+  const m = first.match(/^Hostel (\d+)(?:, (.*))?$/);
+  if (!m) return ut(first);
+  const rest = m[2] ? (/^room \w+$/.test(m[2]) ? `${t("detail_room")} ${m[2].slice(5)}` : ut(m[2])) : "";
+  return [t("hostel_n", { n: m[1] }), rest].filter(Boolean).join(", ");
+};
 
 export default function Alerts({ onRead }) {
-  const { t, lang } = useI18n();
+  const { t, ut, lang } = useI18n();
   const [list, err, reload] = useLoad(() => api.myNotifications());
   const marked = useRef(false);
   useEffect(() => {
@@ -37,8 +40,8 @@ export default function Alerts({ onRead }) {
           <a key={n.id} href={n.complaint_id ? `#/c/${n.complaint_id}` : "#/"} className={`card alert ${n.read_at ? "" : "unread"} k-${n.kind}`}>
             <span className="alert-i">{ICON[n.kind] || "•"}</span>
             <span>
-              {lang === "en" ? <b>{n.title}</b> : <><b>{t(`ntf_${n.kind}`)}</b><span className="small">{ref(n.title)}</span></>}
-              {n.body && (lang === "en" || NOTE_KINDS.has(n.kind)) && <span className="small">{lang === "en" ? n.body : localBody(n, t)}</span>}
+              {lang === "en" ? <b>{n.title}</b> : <><b>{t(`ntf_${n.kind}`)}</b><span className="small">{ut(ref(n.title))}</span></>}
+              {n.body && (lang === "en" || NOTE_KINDS.has(n.kind)) && <span className="small">{lang === "en" ? n.body : localBody(n, t, ut)}</span>}
               <span className="small muted">{ago(n.created_at, t)}</span>
             </span>
           </a>

@@ -68,16 +68,16 @@ export function PriorityChip({ p }) {
 
 // base: route prefix so the detail opens in a drawer beside that queue (e.g. "/sa" → #/sa/1043)
 export function ComplaintCard({ c, onMeToo, showHostel, base, selected }) {
-  const { t, lang } = useI18n();
+  const { t, ut, lang } = useI18n();
   return (
     <a className={`card ccard p-${c.priority || "none"} ${c.priority === "sos" ? "is-sos" : ""} ${selected ? "selected" : ""}`} href={base ? `#${base}/${c.id}` : `#/c/${c.id}`}>
       <div className="ccard-icon" aria-hidden="true">{catIcon(c.category)}</div>
       <div className="ccard-body">
         <div className="ccard-top">
-          <span className="muted small">#{c.id} · {t(`cat_${c.category}`)} · {showHostel ? `H${c.hostel_id} · ` : ""}{c.kind === "common" ? c.location : c.room ? `${t("detail_room")} ${c.room}` : ""}</span>
+          <span className="muted small">#{c.id} · {t(`cat_${c.category}`)} · {showHostel ? `H${c.hostel_id} · ` : ""}{c.kind === "common" ? ut(c.location) : c.room ? `${t("detail_room")} ${c.room}` : ""}</span>
           <span className="muted small">{ago(c.created_at, t)}</span>
         </div>
-        <div className="ccard-title">{c.title}</div>
+        <div className="ccard-title">{ut(c.title)}</div>
         <div className="ccard-meta">
           <PriorityChip p={c.priority} />
           <StatusChip status={c.status} overdue={c.overdue} />

@@ -1,6 +1,6 @@
 # Use-case test report
 
-Run 30 Nov 2026, 18:25 IST against http://localhost:4190/tickit/ (demo mode). **35/35 passed.**
+Run 01 Dec 2026, 02:15 IST against http://localhost:4173/ (demo mode). **35/35 passed.**
 
 | # | Use case | What the test does | Result |
 |---|---|---|---|

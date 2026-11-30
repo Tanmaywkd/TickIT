@@ -9,7 +9,7 @@ import { ErrorBox, Icon, Loading, Panel, PhotoPicker, PriorityChip, Sheet, Statu
 const STEPS = ["submitted", "with_sa", "assigned", "work_done", "resolved"];
 
 export default function Detail({ id, inDrawer, onChanged }) {
-  const { t, lang } = useI18n();
+  const { t, ut, lang } = useI18n();
   const { me, toast } = useApp();
   const [c, err, reload] = useLoad(() => api.getComplaint(id), [id]);
   const [sheet, setSheet] = useState(null);
@@ -40,7 +40,7 @@ export default function Detail({ id, inDrawer, onChanged }) {
   const stepIdx = c.status === "needs_info" ? 0 : c.status === "on_hold" ? 2 : STEPS.indexOf(c.status);
 
   const shareUrl = `${location.href.split("#")[0]}#/c/${c.id}`;
-  const shareText = t("share_text", { hostel: c.hostel_id, title: c.title, where: c.location ? ` (${c.location})` : "" });
+  const shareText = t("share_text", { hostel: c.hostel_id, title: ut(c.title), where: c.location ? ` (${ut(c.location)})` : "" });
   const canShare = c.kind === "common" && !closed && (c.hostel_id === me.hostel_id || isHr);
 
   return (
@@ -52,7 +52,7 @@ export default function Detail({ id, inDrawer, onChanged }) {
             <span className="big-emoji">{catIcon(c.category)}</span>
             <span className="muted">#{c.id} · {t(`cat_${c.category}`)} · {ago(c.created_at, t)}</span>
           </div>
-          <h1 className="detail-title">{c.title}</h1>
+          <h1 className="detail-title">{ut(c.title)}</h1>
           <div className="row gap8 wrap"><PriorityChip p={c.priority} /><StatusChip status={c.status} overdue={c.overdue} />
             {c.reopen_count > 0 && <span className="chip chip-ghost">{t("detail_reopened", { n: c.reopen_count })}</span>}
           </div>
@@ -62,7 +62,7 @@ export default function Detail({ id, inDrawer, onChanged }) {
             </ol>
           )}
           {c.status === "duplicate" && <a className="btn btn-outline btn-sm" href={`#/c/${c.duplicate_of}`}>{t("detail_dup_of", { id: c.duplicate_of })} →</a>}
-          {c.status === "on_hold" && c.hold_reason && <div className="note-card"><b>{t("detail_hold")}:</b> {c.hold_reason}</div>}
+          {c.status === "on_hold" && c.hold_reason && <div className="note-card"><b>{t("detail_hold")}:</b> {ut(c.hold_reason)}</div>}
         </div>
 
 
@@ -70,7 +70,7 @@ export default function Detail({ id, inDrawer, onChanged }) {
           <dl className="kv">
             <dt>{t("detail_hostel")}</dt><dd>{t("hostel_n", { n: c.hostel_id })}</dd>
             {c.room && <><dt>{t("detail_room")}</dt><dd>{c.room}</dd></>}
-            {c.location && <><dt>{t("detail_location")}</dt><dd>{c.location}</dd></>}
+            {c.location && <><dt>{t("detail_location")}</dt><dd>{ut(c.location)}</dd></>}
             <dt>{t("detail_reporter")}</dt>
             <dd>{c.reporter ? <>{c.reporter.name || c.reporter.email}{c.reporter.phone && (isStaff || isWorker || isHr) && <a className="call" href={`tel:${c.reporter.phone}`}><Icon name="phone" size={14} /> {c.reporter.phone}</a>}</> : t("detail_resident")}</dd>
             {c.supporters > 0 && <><dt>✋</dt><dd>{t("detail_supporters", { n: c.supporters })}</dd></>}
@@ -79,10 +79,10 @@ export default function Detail({ id, inDrawer, onChanged }) {
             {(c.worker || c.contractor) && <><dt>{t("detail_worker")}</dt><dd>{c.worker ? `${c.worker.name} · ${t(`cat_${c.worker.trade}`)}` : `${c.contractor.name}${c.contractor.agency ? `, ${c.contractor.agency}` : ""}`}
               {(c.worker?.phone || c.contractor?.phone) && <a className="call" href={`tel:${c.worker?.phone || c.contractor?.phone}`}><Icon name="phone" size={14} /> {c.worker?.phone || c.contractor?.phone}</a>}</dd></>}
             {(c.availability?.slots?.length > 0 || c.availability?.enter_ok || c.availability?.note) && <><dt>{t("detail_availability")}</dt>
-              <dd>{(c.availability.slots || []).map((s) => t(`slot_${s}`)).join(", ")}{c.availability.enter_ok && <div className="ok">✓ {t("detail_enter_ok")}</div>}{c.availability.note && <div className="muted">{c.availability.note}</div>}</dd></>}
+              <dd>{(c.availability.slots || []).map((s) => t(`slot_${s}`)).join(", ")}{c.availability.enter_ok && <div className="ok">✓ {t("detail_enter_ok")}</div>}{c.availability.note && <div className="muted">{ut(c.availability.note)}</div>}</dd></>}
             {c.rating && <><dt>{t("detail_rating")}</dt><dd>{"★".repeat(c.rating)}{"☆".repeat(5 - c.rating)}{c.feedback && <div className="muted">“{c.feedback}”</div>}</dd></>}
           </dl>
-          {c.description && <p className="desc">{c.description}</p>}
+          {c.description && <p className="desc">{ut(c.description)}</p>}
         {lang === "hi" && (
           <a className="btn btn-sm btn-outline translate" target="_blank" rel="noreferrer"
             href={`https://translate.google.com/?sl=auto&tl=hi&op=translate&text=${encodeURIComponent([c.title, c.location, c.description].filter(Boolean).join("\n"))}`}>
@@ -95,7 +95,7 @@ export default function Detail({ id, inDrawer, onChanged }) {
         {(c.completion_note || c.completion_photo) && (
           <div className="card">
             <h3>{t("detail_completion")}</h3>
-            {c.completion_note && <p>{c.completion_note}</p>}
+            {c.completion_note && <p>{ut(c.completion_note)}</p>}
             {c.completion_photo && <a href={c.completion_photo} target="_blank" rel="noreferrer" className="thumb wide"><img src={c.completion_photo} alt="" /></a>}
           </div>
         )}
@@ -134,7 +134,7 @@ export default function Detail({ id, inDrawer, onChanged }) {
                   {(e.meta?.worker || e.meta?.contractor) && <span className="muted"> · {e.meta.worker || e.meta.contractor}</span>}
                   {e.meta?.rating && <span> · {"★".repeat(e.meta.rating)}</span>}
                 </div>
-                {e.note && <div className="ev-note">{e.note}</div>}
+                {e.note && <div className="ev-note">{ut(e.note)}</div>}
                 <div className="small muted">{fmtDateTime(e.created_at, lang)}{e.actor && ` · ${e.actor}`}</div>
               </li>
             ))}
@@ -162,7 +162,7 @@ function useSubmit(fn) {
 }
 
 function PrioritySheet({ c, onClose, run }) {
-  const { t } = useI18n();
+  const { t, ut } = useI18n();
   const [p, setP] = useState(c.priority || "");
   const [note, setNote] = useState("");
   const [submit, busy, err] = useSubmit(() => run(() => api.hrSetPriority(c.id, p, note), t("st_with_sa")));
@@ -183,7 +183,7 @@ function PrioritySheet({ c, onClose, run }) {
 }
 
 function TextSheet({ title, ph, required, onClose, onSubmit }) {
-  const { t } = useI18n();
+  const { t, ut } = useI18n();
   const [v, setV] = useState("");
   const [submit, busy, err] = useSubmit(() => onSubmit(v));
   return (
@@ -198,7 +198,7 @@ function TextSheet({ title, ph, required, onClose, onSubmit }) {
 }
 
 function DupSheet({ c, onClose, run }) {
-  const { t } = useI18n();
+  const { t, ut } = useI18n();
   const [list] = useLoad(() => api.listComplaints("hr"));
   const [pick, setPick] = useState(null);
   const options = (list || []).filter((x) => x.id !== c.id && x.hostel_id === c.hostel_id && !["resolved", "duplicate"].includes(x.status))
@@ -210,7 +210,7 @@ function DupSheet({ c, onClose, run }) {
         {!list && <Loading />}
         {options.map((x) => (
           <button key={x.id} className={`pick-row ${pick === x.id ? "on" : ""}`} onClick={() => setPick(x.id)}>
-            <span>{catIcon(x.category)}</span><span><b>#{x.id} {x.title}</b><span className="small muted">{x.location || `${t("detail_room")} ${x.room}`} · {t(`st_${x.status}`)}</span></span>
+            <span>{catIcon(x.category)}</span><span><b>#{x.id} {ut(x.title)}</b><span className="small muted">{ut(x.location) || `${t("detail_room")} ${x.room}`} · {t(`st_${x.status}`)}</span></span>
           </button>
         ))}
         {list && !options.length && <div className="muted">{t("q_empty")}</div>}
@@ -222,7 +222,7 @@ function DupSheet({ c, onClose, run }) {
 }
 
 function ResubmitSheet({ c, onClose, run }) {
-  const { t } = useI18n();
+  const { t, ut } = useI18n();
   const [d, setD] = useState(c.description || "");
   const [photos, setPhotos] = useState(c.photos || []);
   const last = [...c.events].reverse().find((e) => e.type === "sent_back");
@@ -230,7 +230,7 @@ function ResubmitSheet({ c, onClose, run }) {
   return (
     <Sheet title={t("act_edit_resubmit")} onClose={onClose}>
       <div className="stack-sm">
-        {last?.note && <div className="note-card">💬 {last.note}</div>}
+        {last?.note && <div className="note-card">💬 {ut(last.note)}</div>}
         <textarea rows={4} value={d} onChange={(e) => setD(e.target.value)} placeholder={t("new_details_ph")} />
         <PhotoPicker label={t("new_photo")} value={photos} onChange={setPhotos} />
         {err && <div className="err">{err}</div>}
@@ -241,7 +241,7 @@ function ResubmitSheet({ c, onClose, run }) {
 }
 
 function VerifySheet({ c, onClose, run }) {
-  const { t } = useI18n();
+  const { t, ut } = useI18n();
   const [ok, setOk] = useState(null);
   const [stars, setStars] = useState(0);
   const [txt, setTxt] = useState("");
@@ -250,7 +250,7 @@ function VerifySheet({ c, onClose, run }) {
     <Sheet title={t("act_verify_q")} onClose={onClose}>
       <div className="stack-sm">
         {c.completion_photo && <img className="verify-photo" src={c.completion_photo} alt="" />}
-        {c.completion_note && <div className="note-card">{c.completion_note}</div>}
+        {c.completion_note && <div className="note-card">{ut(c.completion_note)}</div>}
         <div className="grid2">
           <button className={`opt ${ok === true ? "on ok-on" : ""}`} onClick={() => setOk(true)}><span className="opt-emoji">👍</span><b>{t("act_verify_yes")}</b></button>
           <button className={`opt ${ok === false ? "on bad-on" : ""}`} onClick={() => setOk(false)}><span className="opt-emoji">👎</span><b>{t("act_verify_no")}</b></button>
@@ -270,7 +270,7 @@ function VerifySheet({ c, onClose, run }) {
 }
 
 function DoneSheet({ c, photoRequired, onClose, run }) {
-  const { t } = useI18n();
+  const { t, ut } = useI18n();
   const [note, setNote] = useState("");
   const [photos, setPhotos] = useState([]);
   const [submit, busy, err] = useSubmit(() => run(() => api.markWorkDone(c.id, note, photos[0] || null), t("st_work_done")));
@@ -287,7 +287,7 @@ function DoneSheet({ c, photoRequired, onClose, run }) {
 }
 
 function AssignSheet({ c, onClose, run }) {
-  const { t } = useI18n();
+  const { t, ut } = useI18n();
   const [workers] = useLoad(() => api.listWorkers());
   const [mode, setMode] = useState(c.contractor ? "contract" : "staff");
   const [wid, setWid] = useState(c.assigned_worker || "");

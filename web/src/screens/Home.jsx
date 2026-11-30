@@ -5,7 +5,7 @@ import { ComplaintCard, Empty, ErrorBox, Icon, Loading, Panel, useLoad } from ".
 import { PostCard } from "./Board.jsx";
 
 export default function Home() {
-  const { t } = useI18n();
+  const { t, ut } = useI18n();
   const { me, toast } = useApp();
   const [mine, e1, r1] = useLoad(() => api.listComplaints("mine"));
   const [common, e2, r2] = useLoad(() => api.listComplaints("hostel"));
@@ -65,7 +65,7 @@ export default function Home() {
               {badWater.length > 0 && (
                 <a href="#/board" className="card post"><span className="post-i">💧</span>
                   <span className="stack-xs"><b>{t("home_water_alert", { n: badWater.length })}</b>
-                    <span className="small danger">{badWater.map((w) => w.location).join(", ")}</span></span></a>
+                    <span className="small danger">{badWater.map((w) => ut(w.location)).join(", ")}</span></span></a>
               )}
             </Panel>
           )}

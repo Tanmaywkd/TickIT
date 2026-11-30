@@ -16,7 +16,7 @@ export function canPostTo(me, h) {
 }
 
 export default function Board({ onSeen }) {
-  const { t, lang } = useI18n();
+  const { t, ut, lang } = useI18n();
   const { me, toast } = useApp();
   const wide = ["sa", "viewer", "admin"].includes(me.role);
   const choices = wide ? HOSTELS : [...new Set([me.hostel_id, ...me.hr_hostels].filter(Boolean))].sort((a, b) => a - b);
@@ -96,8 +96,8 @@ export default function Board({ onSeen }) {
                 <a key={c.id} href={`#/c/${c.id}`} className="card issue-row">
                   <span className="ccard-icon">{catIcon(c.category)}</span>
                   <span className="stack-xs">
-                    <b>{c.title}</b>
-                    <span className="small muted">{c.location}{c.supporters > 0 && ` · ✋ ${c.supporters + 1}`}</span>
+                    <b>{ut(c.title)}</b>
+                    <span className="small muted">{ut(c.location)}{c.supporters > 0 && ` · ✋ ${c.supporters + 1}`}</span>
                     <span className="ccard-meta"><PriorityChip p={c.priority} /><StatusChip status={c.status} overdue={c.overdue} />
                       {c.status === "assigned" && c.visit_at && <span className="small muted">🗓 {fmtDateTime(c.visit_at, lang)}</span>}</span>
                   </span>
@@ -147,7 +147,7 @@ export default function Board({ onSeen }) {
                     <div key={r.id} className="bin-row">
                       <span className="post-i">{KIND_ICON[r.kind]}</span>
                       <span className="grow">
-                        <b>{r.title}</b>
+                        <b>{ut(r.title)}</b>
                         <span className="small muted">{t("board_removed_by", { name: r.removed_by || "—", when: ago(r.deleted_at, t) })} · {t("board_purge", { date: fmtDate(r.purge_at, lang) })}</span>
                       </span>
                       <button className="btn btn-sm btn-outline" onClick={() => restore(r)}><Icon name="restore" size={16} /> {t("board_restore")}</button>
@@ -166,7 +166,7 @@ export default function Board({ onSeen }) {
 
 // One folded section of the board: icon, title, count and a one-line summary; opens in place
 function Group({ id, open, onToggle, icon, title, count, tone, summary, children }) {
-  const { t } = useI18n();
+  const { t, ut } = useI18n();
   const isOpen = open === id;
   return (
     <section className={`group tone-${tone || "muted"} ${isOpen ? "open" : ""}`}>
@@ -184,7 +184,7 @@ function Group({ id, open, onToggle, icon, title, count, tone, summary, children
 }
 
 export function PostCard({ p, onDelete, live, big }) {
-  const { t, lang } = useI18n();
+  const { t, ut, lang } = useI18n();
   const icon = p.kind === "outage" ? UTIL_ICON[p.data?.utility] || "⚠️" : p.kind === "work" ? WORK_ICON[p.data?.work] || "🛠️" : KIND_ICON[p.kind];
   const sameDay = p.starts_at && p.ends_at && isoToISTDate(p.starts_at) === isoToISTDate(p.ends_at);
   return (
@@ -198,14 +198,14 @@ export function PostCard({ p, onDelete, live, big }) {
           </span>
           {onDelete && <button className="icon-btn sm" onClick={onDelete} aria-label={t("board_delete")}><Icon name="trash" size={16} /></button>}
         </div>
-        <b className="post-title">{p.title}</b>
+        <b className="post-title">{ut(p.title)}</b>
         {p.starts_at && (
           <div className={`when ${live ? "live" : ""}`}>
             🗓 {fmtDateTime(p.starts_at, lang)}{p.ends_at && ` – ${sameDay ? fmtTime(p.ends_at, lang) : fmtDateTime(p.ends_at, lang)}`}
           </div>
         )}
-        {p.data?.action && <div className="action-note">👉 {p.data.action}</div>}
-        {p.body && <div className="post-body">{p.body}</div>}
+        {p.data?.action && <div className="action-note">👉 {ut(p.data.action)}</div>}
+        {p.body && <div className="post-body">{ut(p.body)}</div>}
         {p.photos?.length > 0 && <div className="photos">{p.photos.map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer" className="thumb"><img src={u} alt="" /></a>)}</div>}
         {!big && <span className="small muted">{p.author ? t("board_by", { name: p.author }) + " · " : ""}{ago(p.created_at, t)}</span>}
       </div>
@@ -214,13 +214,13 @@ export function PostCard({ p, onDelete, live, big }) {
 }
 
 export function WaterCard({ w, big }) {
-  const { t, lang } = useI18n();
+  const { t, ut, lang } = useI18n();
   const lvl = tdsLevel(w.tds);
   const max = Math.max(600, ...w.history.map((x) => x.tds));
   return (
     <div className={`card water lv-${lvl} ${big ? "big" : ""}`}>
       <div className="water-top">
-        <span className="water-loc">{w.location}</span>
+        <span className="water-loc">{ut(w.location)}</span>
         <span className={`chip lvchip lv-${lvl}`}>{t(`board_tds_${lvl}`)}</span>
       </div>
       <div className="water-main">
@@ -237,14 +237,14 @@ export function WaterCard({ w, big }) {
         {w.last_cleaned && <span>🧽 {t("board_cleaned", { date: fmtDate(w.last_cleaned, lang) })}</span>}
         {w.next_cleaning && <span className={cleaningOverdue(w.next_cleaning) ? "danger" : ""}>⏭ {t("board_next_clean", { date: fmtDate(w.next_cleaning, lang) })}</span>}
       </div>
-      {!big && w.body && <div className="small post-body">{w.body}</div>}
+      {!big && w.body && <div className="small post-body">{ut(w.body)}</div>}
       {!big && w.photos?.length > 0 && <div className="photos">{w.photos.map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer" className="thumb"><img src={u} alt="" /></a>)}</div>}
     </div>
   );
 }
 
 function PostSheet({ me, hostel, onClose, onDone }) {
-  const { t } = useI18n();
+  const { t, ut } = useI18n();
   const wide = ["sa", "admin"].includes(me.role);
   const hostelOpts = wide ? [null, ...HOSTELS] : me.hr_hostels;
   const [h, setH] = useState(canPostTo(me, hostel) ? hostel : hostelOpts.find((x) => x != null) ?? null);

@@ -9,7 +9,7 @@ import { PostCard, WaterCard } from "./Board.jsx";
 import { BrandMark, PriorityChip, StatusChip } from "../components/ui.jsx";
 
 export default function Display({ hostel, token }) {
-  const { t, lang, setLang } = useI18n();
+  const { t, ut, lang, setLang } = useI18n();
   const [b, setB] = useState(null);
   const [err, setErr] = useState("");
   const [clock, setClock] = useState(new Date());
@@ -65,7 +65,7 @@ export default function Display({ hostel, token }) {
             {b.issues.length ? b.issues.slice(0, 4).map((c) => (
               <div key={c.id} className="card tv-issue">
                 <span className="ccard-icon">{catIcon(c.category)}</span>
-                <div className="stack-xs"><b>{c.title}</b><span className="muted">{c.location}{c.supporters > 0 && ` · ✋ ${c.supporters + 1}`}</span>
+                <div className="stack-xs"><b>{ut(c.title)}</b><span className="muted">{ut(c.location)}{c.supporters > 0 && ` · ✋ ${c.supporters + 1}`}</span>
                   <span className="ccard-meta"><PriorityChip p={c.priority} /><StatusChip status={c.status} overdue={c.overdue} /></span></div>
               </div>
             )) : <p className="muted">{t("board_issues_none")}</p>}
