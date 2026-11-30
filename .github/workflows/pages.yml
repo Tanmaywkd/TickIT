@@ -41,6 +41,20 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_ALLOWED_DOMAIN: ${{ vars.VITE_ALLOWED_DOMAIN || 'iiml.ac.in' }}
           VITE_CREDIT: ${{ vars.VITE_CREDIT }}
+      # The pre-redesign version (commit 3cda0b9) stays live at /classic/ so the two can be compared.
+      # To roll back fully: revert the redesign commits on main (or ask Claude to); this step can then be removed.
+      - name: Build classic version into /classic/
+        working-directory: .
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_ALLOWED_DOMAIN: ${{ vars.VITE_ALLOWED_DOMAIN || 'iiml.ac.in' }}
+          VITE_CREDIT: ${{ vars.VITE_CREDIT }}
+        run: |
+          git fetch --depth 1 origin 3cda0b9e3e939a4a60b4b03efdc8d04e21c27b1a
+          git worktree add /tmp/classic 3cda0b9e3e939a4a60b4b03efdc8d04e21c27b1a
+          (cd /tmp/classic/web && npm ci && npm run build)
+          cp -r /tmp/classic/web/dist web/dist/classic
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist
