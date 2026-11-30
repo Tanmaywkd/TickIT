@@ -1,7 +1,7 @@
 import { api } from "../api/index.js";
 import { useI18n } from "../i18n/index.jsx";
 import { CATEGORIES } from "../lib/constants.js";
-import { ErrorBox, Loading, Panel, useLoad } from "../components/ui.jsx";
+import { ErrorBox, Icon, Loading, Panel, useLoad } from "../components/ui.jsx";
 
 export default function Stats() {
   const { t } = useI18n();
@@ -51,7 +51,7 @@ export default function Stats() {
           <div className="bars">
             {cats.map((c) => (
               <div key={c.id} className="bar-row">
-                <span className="bar-k wide">{c.icon} {t(`cat_${c.id}`)}</span>
+                <span className="bar-k wide meta-i"><Icon name={c.icon} size={14} />{t(`cat_${c.id}`)}</span>
                 <div className="bar-track"><span className="bar seg-open" style={{ width: `${(c.n / maxC) * 100}%` }} /></div>
                 <span className="bar-v small">{c.n}</span>
               </div>

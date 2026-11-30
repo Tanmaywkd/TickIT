@@ -3,7 +3,7 @@ import { api } from "../api/index.js";
 import { useI18n } from "../i18n/index.jsx";
 import { useApp } from "../App.jsx";
 import { CATEGORIES, SLOTS } from "../lib/constants.js";
-import { ComplaintCard, Panel, PhotoPicker, go } from "../components/ui.jsx";
+import { ComplaintCard, Icon, Panel, PhotoPicker, go } from "../components/ui.jsx";
 
 export default function NewComplaint() {
   const { t } = useI18n();
@@ -68,7 +68,7 @@ export default function NewComplaint() {
             <div className="grid2">
               {["personal", "common"].map((k) => (
                 <button type="button" key={k} className={`opt ${f.kind === k ? "on" : ""}`} onClick={() => set("kind", k)}>
-                  <span className="opt-emoji">{k === "personal" ? "🛏️" : "🚻"}</span>
+                  <span className="opt-emoji"><Icon name={k === "personal" ? "bed" : "people"} size={24} /></span>
                   <b>{t(`kind_${k}`)}</b>
                   <span className="small muted">{k === "personal" ? t("kind_personal_sub", { room: me.room }) : t("kind_common_sub")}</span>
                 </button>
@@ -80,7 +80,7 @@ export default function NewComplaint() {
             <div className="cat-grid">
               {CATEGORIES.map((c) => (
                 <button type="button" key={c.id} className={`cat ${f.category === c.id ? "on" : ""}`} onClick={() => set("category", c.id)}>
-                  <span className="cat-emoji">{c.icon}</span><span>{t(`cat_${c.id}`)}</span>
+                  <span className="cat-emoji"><Icon name={c.icon} size={24} /></span><span>{t(`cat_${c.id}`)}</span>
                 </button>
               ))}
             </div>
@@ -121,7 +121,7 @@ export default function NewComplaint() {
           )}
           <label className={`sos-box ${f.sos ? "on" : ""}`}>
             <input type="checkbox" checked={f.sos} onChange={(e) => set("sos", e.target.checked)} />
-            <span><b>🚨 {t("new_sos")}</b><span className="small">{t("new_sos_help")}</span></span>
+            <span><b className="meta-i"><Icon name="alert" size={16} />{t("new_sos")}</b><span className="small">{t("new_sos_help")}</span></span>
           </label>
           {err && <div className="err">{err}</div>}
           <button className={`btn btn-block ${f.sos ? "btn-danger" : "btn-primary"}`} disabled={busy}>

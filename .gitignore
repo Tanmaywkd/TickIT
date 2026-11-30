@@ -6,3 +6,4 @@ dist-single
 *.csv
 .DS_Store
 tests/e2e/screens/
+web/.hallmark/

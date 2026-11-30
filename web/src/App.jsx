@@ -174,15 +174,15 @@ function DemoBar({ me }) {
   const roleLabel = (u) => (u.hr_hostels.length ? t("hr_hostels", { list: u.hr_hostels.join(", ") }) : u.role === "worker" ? t(`cat_${u.trade}`) : t(`role_${u.role}`));
   return (
     <div className="demobar">
-      <span>🧪 {t("demo_banner")}</span>
+      <span><Icon name="flask" size={16} /><span className="demo-long">{t("demo_banner")}</span><span className="demo-short">{t("demo_short")}</span></span>
       {me && (
         <div className="demo-switch">
-          <button className="btn btn-sm btn-light" onClick={() => setOpen(!open)}>{t("demo_view_as")}: {me.full_name?.split(" (")[0]} ▾</button>
+          <button className="btn btn-sm btn-light" onClick={() => setOpen(!open)}>{t("demo_view_as")}: {me.full_name?.split(" (")[0]} <Icon name="chevron" size={14} style={{ transform: "rotate(90deg)" }} /></button>
           {open && (
             <div className="demo-menu" onMouseLeave={() => setOpen(false)}>
               {users.map((u) => (
                 <button key={u.id} className={u.id === me.id ? "on" : ""} onClick={() => { setOpen(false); api.demoSwitch(u.id); location.hash = "/"; }}>
-                  <b>{u.full_name}</b><span>{roleLabel(u)}{u.hostel_id && u.role !== "sa" ? ` · H${u.hostel_id}` : ""}</span>
+                  <b>{u.full_name}</b><span>{roleLabel(u)}{u.hostel_id && u.role !== "sa" ? `, H${u.hostel_id}` : ""}</span>
                 </button>
               ))}
               <button className="danger" onClick={() => { setOpen(false); api.demoReset(); location.hash = "/"; }}>{t("demo_reset")}</button>

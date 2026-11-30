@@ -1,7 +1,7 @@
 import { api } from "../api/index.js";
 import { useI18n } from "../i18n/index.jsx";
 import { useApp } from "../App.jsx";
-import { ComplaintCard, Empty, ErrorBox, Icon, Loading, Panel, useLoad } from "../components/ui.jsx";
+import { ComplaintCard, Empty, ErrorBox, Icon, Loading, Meta, Panel, useLoad } from "../components/ui.jsx";
 import { PostCard } from "./Board.jsx";
 
 export default function Home() {
@@ -28,7 +28,7 @@ export default function Home() {
       <div className="page-head">
         <div>
           <h1>{t("home_hi", { name: me.full_name?.split(" ")[0] })}</h1>
-          <div className="sub">{t("hostel_n", { n: me.hostel_id })} · {t("detail_room")} {me.room}</div>
+          <Meta className="sub">{t("hostel_n", { n: me.hostel_id })}{`${t("detail_room")} ${me.room}`}</Meta>
         </div>
       </div>
 
@@ -63,7 +63,7 @@ export default function Home() {
             <Panel title={t("home_board_now")} tone="urgent" actions={<a className="btn btn-sm btn-outline" href="#/board">{t("home_board_link")}</a>}>
               {live.map((p) => <PostCard key={p.id} p={p} live />)}
               {badWater.length > 0 && (
-                <a href="#/board" className="card post"><span className="post-i">💧</span>
+                <a href="#/board" className="card post"><span className="post-i"><Icon name="drop" size={18} /></span>
                   <span className="stack-xs"><b>{t("home_water_alert", { n: badWater.length })}</b>
                     <span className="small danger">{badWater.map((w) => ut(w.location)).join(", ")}</span></span></a>
               )}

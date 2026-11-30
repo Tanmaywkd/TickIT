@@ -3,7 +3,7 @@ import { api } from "../api/index.js";
 import { useI18n } from "../i18n/index.jsx";
 import { useApp } from "../App.jsx";
 import { CATEGORIES, HOSTELS } from "../lib/constants.js";
-import { ComplaintCard, ErrorBox, Kanban, Loading, useLoad } from "../components/ui.jsx";
+import { ComplaintCard, ErrorBox, Kanban, Loading, Meta, useLoad } from "../components/ui.jsx";
 
 export default function SaDesk({ selected }) {
   const { t } = useI18n();
@@ -30,7 +30,7 @@ export default function SaDesk({ selected }) {
       <div className="page-head">
         <div>
           <h1>{t("nav_sa")}</h1>
-          <div className="sub">{me.role === "sa" ? me.full_name : t("role_" + me.role)} · {t("q_closed")}: {resolved}</div>
+          <Meta className="sub">{me.role === "sa" ? me.full_name : t("role_" + me.role)}{`${t("q_closed")}: ${resolved}`}</Meta>
         </div>
         <div className="filters">
           <select value={hostel} onChange={(e) => setHostel(e.target.value)} aria-label={t("profile_hostel")}>

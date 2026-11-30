@@ -1,0 +1,28 @@
+:root {
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem;
+  --text-display-s: 1.44rem; --text-display: 1.728rem; --text-section: 1.2rem; --text-title: 1rem; --text-lead: 1rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  /* TickIT brand: navy ink, teal tick. Paper carries a faint indigo cast so no surface is pure white. */
+  --color-paper: oklch(96.4% 0.008 285); --color-paper-2: oklch(93.2% 0.013 285); --color-paper-3: oklch(99.1% 0.004 285);
+  --color-ink: oklch(21% 0.072 285); --color-ink-2: oklch(31% 0.094 285); --color-muted: oklch(46.5% 0.032 285);
+  --color-rule: oklch(88% 0.015 285); --color-rule-soft: oklch(92.6% 0.01 285);
+  --color-accent: oklch(71% 0.125 182); --color-accent-ink: oklch(44% 0.083 182); --color-accent-soft: oklch(94.6% 0.032 182); --color-focus: oklch(44% 0.083 182);
+  --color-on-ink: oklch(98% 0.006 285); --color-on-ink-muted: oklch(80% 0.03 285); --color-on-ink-faint: oklch(98% 0.006 285 / 0.12); --color-on-ink-line: oklch(98% 0.006 285 / 0.3);
+  --color-sos: oklch(51% 0.19 27); --color-sos-soft: oklch(95.4% 0.028 27); --color-sos-line: oklch(84% 0.08 27);
+  --color-urgent: oklch(53% 0.145 50); --color-urgent-soft: oklch(95.6% 0.035 65);
+  --color-medium: oklch(44% 0.17 278); --color-medium-soft: oklch(94% 0.03 280);
+  --color-low: oklch(46% 0.08 145); --color-low-soft: oklch(95% 0.03 145);
+  --color-ok: oklch(47% 0.11 152); --color-ok-soft: oklch(95% 0.035 152); --color-ok-mid: oklch(74% 0.09 152);
+  --color-warn-ink: oklch(44% 0.095 75); --color-warn-soft: oklch(96% 0.05 92);
+  --color-wa: oklch(45% 0.12 150); --color-star: oklch(78% 0.16 80);
+  --color-scrim: oklch(18% 0.05 285 / 0.45); --shadow-pop: 0 14px 36px oklch(18% 0.05 285 / 0.24); --shadow-lift: 0 1px 2px oklch(18% 0.05 285 / 0.08);
+  --font-display: "Anek Latin Variable", "Anek Devanagari Variable", ui-sans-serif, system-ui, sans-serif; --font-body: "Anek Latin Variable", "Anek Devanagari Variable", ui-sans-serif, system-ui, "Noto Sans Devanagari", sans-serif; --font-outlier: var(--font-body);
+  --radius-card: 8px; --radius-ctl: 6px; --radius-chip: 4px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: none;
+  --tracking-display: -0.01em; --display-weight: 640;
+  --nav-h: 60px; --side-w: 232px; --bar-h: 44px;
+}

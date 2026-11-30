@@ -3,10 +3,9 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { api } from "../api/index.js";
 import { useI18n } from "../i18n/index.jsx";
-import { catIcon } from "../lib/constants.js";
 import { fmtTime } from "../lib/time.js";
 import { PostCard, WaterCard } from "./Board.jsx";
-import { BrandMark, PriorityChip, StatusChip } from "../components/ui.jsx";
+import { BrandMark, CatIcon, Icon, Meta, PriorityChip, StatusChip } from "../components/ui.jsx";
 
 export default function Display({ hostel, token }) {
   const { t, ut, lang, setLang } = useI18n();
@@ -26,7 +25,7 @@ export default function Display({ hostel, token }) {
     QRCode.toDataURL(location.href.split("#")[0], { margin: 1, width: 220, color: { dark: "#1f3a5f", light: "#ffffff" } }).then(setQr).catch(() => {});
   }, []);
 
-  if (err) return <div className="tv tv-err"><div>📺</div><p>{t("display_invalid")}</p></div>;
+  if (err) return <div className="tv tv-err"><Icon name="tv" size={56} /><p>{t("display_invalid")}</p></div>;
   if (!b) return <div className="tv tv-err"><span className="spinner" /></div>;
 
   const live = b.posts.filter((p) => p.live && p.kind !== "notice");
@@ -38,7 +37,7 @@ export default function Display({ hostel, token }) {
   return (
     <div className="tv">
       <header className="tv-head">
-        <div className="row gap8"><BrandMark size={56} /><div><h1>{t("board_title", { hostel: b.hostel_id })}</h1><div className="tv-sub">{t("app_name")} · {t("tagline")}</div></div></div>
+        <div className="row gap8"><BrandMark size={56} /><div><h1>{t("board_title", { hostel: b.hostel_id })}</h1><Meta className="tv-sub">{t("app_name")}{t("tagline")}</Meta></div></div>
         <div className="tv-clock">
           <b>{fmtTime(clock.toISOString(), lang)}</b>
           <span>{clock.toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" })}</span>
@@ -50,22 +49,22 @@ export default function Display({ hostel, token }) {
 
       <div className="tv-grid">
         <section>
-          <h2>💧 {t("board_water")}</h2>
+          <h2><Icon name="drop" size={20} />{t("board_water")}</h2>
           <div className="tv-water">{b.water.length ? b.water.map((w) => <WaterCard key={w.id} w={w} big />) : <p className="muted">{t("board_water_none")}</p>}</div>
           <p className="tv-note">{t("board_tds_help")}</p>
         </section>
         <section>
-          <h2>🗓 {t("board_outages")} · {t("board_work")}</h2>
+          <h2><Icon name="calendar" size={20} />{t("board_outages")}, {t("board_work")}</h2>
           <div className="stack-sm">{upcoming.length ? upcoming.map((p) => <PostCard key={p.id} p={p} big />) : <p className="muted">{t("board_empty")}</p>}</div>
-          {notices.length > 0 && <><h2>📌 {t("board_notices")}</h2><div className="stack-sm">{notices.map((p) => <PostCard key={p.id} p={p} big />)}</div></>}
+          {notices.length > 0 && <><h2><Icon name="pushpin" size={20} />{t("board_notices")}</h2><div className="stack-sm">{notices.map((p) => <PostCard key={p.id} p={p} big />)}</div></>}
         </section>
         <section>
           <h2>{t("board_issues")}</h2>
           <div className="stack-sm">
             {b.issues.length ? b.issues.slice(0, 4).map((c) => (
               <div key={c.id} className="card tv-issue">
-                <span className="ccard-icon">{catIcon(c.category)}</span>
-                <div className="stack-xs"><b>{ut(c.title)}</b><span className="muted">{ut(c.location)}{c.supporters > 0 && ` · ✋ ${c.supporters + 1}`}</span>
+                <span className="ccard-icon"><CatIcon id={c.category} size={20} /></span>
+                <div className="stack-xs"><b>{ut(c.title)}</b><Meta className="muted">{ut(c.location)}{c.supporters > 0 && <span className="meta-i"><Icon name="hand" size={16} />{c.supporters + 1}</span>}</Meta>
                   <span className="ccard-meta"><PriorityChip p={c.priority} /><StatusChip status={c.status} overdue={c.overdue} /></span></div>
               </div>
             )) : <p className="muted">{t("board_issues_none")}</p>}
@@ -83,7 +82,7 @@ export default function Display({ hostel, token }) {
       </div>
 
       <footer className="tv-foot">
-        <div>{b.hrs.length > 0 && <><b>{t("board_hrs")}:</b> {b.hrs.map((x) => x.name).join(" · ")}</>}</div>
+        <div>{b.hrs.length > 0 && <><b>{t("board_hrs")}:</b> {b.hrs.map((x) => x.name).join(", ")}</>}</div>
         <div className="tv-qr">{qr && <img src={qr} alt="" />}<span>{t("display_scan")}</span></div>
         <div className="muted small">{t("display_updated", { time: fmtTime(b.generated_at, lang) })}</div>
       </footer>

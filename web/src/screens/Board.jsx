@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api/index.js";
 import { useI18n } from "../i18n/index.jsx";
 import { useApp } from "../App.jsx";
-import { HOSTELS, catIcon } from "../lib/constants.js";
+import { HOSTELS } from "../lib/constants.js";
 import { fmtDate, fmtDateTime, fmtTime, todayIST, istToISO, ago, isoToISTDate } from "../lib/time.js";
 import { tdsLevel, phOff, cleaningOverdue } from "../lib/water.js";
-import { Empty, ErrorBox, Icon, Loading, Panel, PhotoPicker, PriorityChip, Sheet, StatusChip, useLoad } from "../components/ui.jsx";
+import { CatIcon, Empty, ErrorBox, Icon, Loading, Meta, Panel, PhotoPicker, PriorityChip, Sheet, StatusChip, useLoad } from "../components/ui.jsx";
 
-const KIND_ICON = { outage: "⚡", work: "🛠️", notice: "📌", water: "💧" };
-const UTIL_ICON = { power: "🔌", water: "🚱", network: "📶", other: "⚠️" };
-const WORK_ICON = { pest: "🐜", tank: "🛢️", painting: "🎨", repair: "🔧", other: "🛠️" };
+const KIND_ICON = { outage: "bolt", work: "wrench", notice: "pushpin", water: "drop" };
+const UTIL_ICON = { power: "plug", water: "drop", network: "wifi", other: "alert" };
+const WORK_ICON = { pest: "bug", tank: "tank", painting: "paint", repair: "wrench", other: "wrench" };
 
 export function canPostTo(me, h) {
   return ["sa", "admin"].includes(me.role) || (h != null && me.hr_hostels.includes(Number(h)));
@@ -68,60 +68,60 @@ export default function Board({ onSeen }) {
       {b && (
         <>
           {now.length > 0 && (
-            <Panel title={`● ${t("board_now")}`} count={now.length} tone="urgent">
+            <Panel title={t("board_now")} count={now.length} tone="urgent">
               {now.map((p) => <PostCard key={p.id} p={p} onDelete={mayDelete(p) && (() => del(p))} live />)}
             </Panel>
           )}
 
           <div className="groups">
-            <Group id="water" open={open} onToggle={toggle} icon="💧" title={t("board_water")} tone={waterTone} count={water.length}
+            <Group id="water" open={open} onToggle={toggle} icon="drop" title={t("board_water")} tone={waterTone} count={water.length}
               summary={water.length ? (
                 <>
                   {lv.bad > 0 && <span className="chip lvchip lv-bad">{t("board_sum_bad", { n: lv.bad })}</span>}
                   {lv.high > 0 && <span className="chip lvchip lv-high">{t("board_sum_high", { n: lv.high })}</span>}
                   {lv.good > 0 && <span className="chip lvchip lv-good">{t("board_sum_ok", { n: lv.good })}</span>}
                   {cleanDue > 0 && <span className="chip st-overdue">{t("board_sum_clean_due", { n: cleanDue })}</span>}
-                  <span>{t("board_sum_coolers", { n: water.length })}{lastTest && ` · ${t("board_sum_last_test", { date: fmtDate(lastTest, lang) })}`}</span>
+                  <span>{t("board_sum_coolers", { n: water.length })}</span>{lastTest && <span>{t("board_sum_last_test", { date: fmtDate(lastTest, lang) })}</span>}
                 </>
               ) : t("board_water_none")}>
               {water.length ? <div className="water-grid">{water.map((w) => <WaterCard key={w.id} w={w} />)}</div> : <Empty text={t("board_water_none")} />}
               <p className="small muted">{t("board_tds_help")}</p>
             </Group>
 
-            <Group id="issues" open={open} onToggle={toggle} icon="✋" title={t("board_issues")} count={b.issues.length}
+            <Group id="issues" open={open} onToggle={toggle} icon="hand" title={t("board_issues")} count={b.issues.length}
               tone={b.issues.some((c) => c.overdue) ? "sos" : b.issues.length ? "accent" : "muted"}
-              summary={b.issues.length ? <>{b.issues.some((c) => c.overdue) && <span className="chip st-overdue">{t("overdue")}</span>}<span>{t("board_sum_issues", { n: b.issues.length, title: b.issues[0].title })}</span></> : t("board_issues_none")}>
+              summary={b.issues.length ? <>{b.issues.some((c) => c.overdue) && <span className="chip st-overdue">{t("overdue")}</span>}<span>{t("board_sum_issues", { n: b.issues.length, title: ut(b.issues[0].title) })}</span></> : t("board_issues_none")}>
               <p className="small muted">{t("board_issues_hint")}</p>
               {b.issues.map((c) => (
                 <a key={c.id} href={`#/c/${c.id}`} className="card issue-row">
-                  <span className="ccard-icon">{catIcon(c.category)}</span>
+                  <span className="ccard-icon"><CatIcon id={c.category} size={18} /></span>
                   <span className="stack-xs">
                     <b>{ut(c.title)}</b>
-                    <span className="small muted">{ut(c.location)}{c.supporters > 0 && ` · ✋ ${c.supporters + 1}`}</span>
+                    <Meta className="small muted">{ut(c.location)}{c.supporters > 0 && <span className="meta-i"><Icon name="hand" size={14} />{c.supporters + 1}</span>}</Meta>
                     <span className="ccard-meta"><PriorityChip p={c.priority} /><StatusChip status={c.status} overdue={c.overdue} />
-                      {c.status === "assigned" && c.visit_at && <span className="small muted">🗓 {fmtDateTime(c.visit_at, lang)}</span>}</span>
+                      {c.status === "assigned" && c.visit_at && <span className="small muted meta-i"><Icon name="calendar" size={14} />{fmtDateTime(c.visit_at, lang)}</span>}</span>
                   </span>
                 </a>
               ))}
             </Group>
 
-            <Group id="outages" open={open} onToggle={toggle} icon="⚡" title={t("board_outages")} count={outages.length} tone={outages.length ? "violet" : "muted"}
-              summary={outages.length ? t("board_sum_next", { title: outages[0].title, when: when(outages[0]) }) : t("board_empty")}>
+            <Group id="outages" open={open} onToggle={toggle} icon="bolt" title={t("board_outages")} count={outages.length} tone={outages.length ? "violet" : "muted"}
+              summary={outages.length ? t("board_sum_next", { title: ut(outages[0].title), when: when(outages[0]) }) : t("board_empty")}>
               {outages.map((p) => <PostCard key={p.id} p={p} onDelete={mayDelete(p) && (() => del(p))} />)}
             </Group>
 
-            <Group id="work" open={open} onToggle={toggle} icon="🛠️" title={t("board_work")} count={work.length} tone={work.length ? "blue" : "muted"}
-              summary={work.length ? t("board_sum_next", { title: work[0].title, when: when(work[0]) }) : t("board_empty")}>
+            <Group id="work" open={open} onToggle={toggle} icon="wrench" title={t("board_work")} count={work.length} tone={work.length ? "blue" : "muted"}
+              summary={work.length ? t("board_sum_next", { title: ut(work[0].title), when: when(work[0]) }) : t("board_empty")}>
               {work.map((p) => <PostCard key={p.id} p={p} onDelete={mayDelete(p) && (() => del(p))} />)}
             </Group>
 
-            <Group id="notices" open={open} onToggle={toggle} icon="📌" title={t("board_notices")} count={notices.length} tone={notices.length ? "accent" : "muted"}
-              summary={notices.length ? t("board_sum_latest", { title: notices[0].title }) : t("board_empty")}>
+            <Group id="notices" open={open} onToggle={toggle} icon="pushpin" title={t("board_notices")} count={notices.length} tone={notices.length ? "accent" : "muted"}
+              summary={notices.length ? t("board_sum_latest", { title: ut(notices[0].title) }) : t("board_empty")}>
               {notices.map((p) => <PostCard key={p.id} p={p} onDelete={mayDelete(p) && (() => del(p))} />)}
             </Group>
 
-            <Group id="info" open={open} onToggle={toggle} icon="🏠" title={t("board_hostel_info")} tone="muted"
-              summary={<>{t("board_sum_info", { raised: b.month.raised, fixed: b.month.resolved })}{b.hrs.length > 0 && ` · HR: ${b.hrs.map((x) => x.name).join(", ")}`}</>}>
+            <Group id="info" open={open} onToggle={toggle} icon="home" title={t("board_hostel_info")} tone="muted"
+              summary={<><span>{t("board_sum_info", { raised: b.month.raised, fixed: b.month.resolved })}</span>{b.hrs.length > 0 && <span>HR: {b.hrs.map((x) => x.name).join(", ")}</span>}</>}>
               <div className="grid2 board-foot">
                 <div className="card">
                   <h3>{t("board_month")}</h3>
@@ -134,21 +134,21 @@ export default function Board({ onSeen }) {
                 </div>
                 <div className="card">
                   <h3>{t("board_hrs")}</h3>
-                  {b.hrs.length ? b.hrs.map((x, i) => <div key={i}>{x.name}{x.room && <span className="muted small"> · {t("detail_room")} {x.room}</span>}</div>) : <span className="muted">—</span>}
+                  {b.hrs.length ? b.hrs.map((x, i) => <div key={i}>{x.name}{x.room && <span className="muted small">, {t("detail_room")} {x.room}</span>}</div>) : <span className="muted">{t("none_yet")}</span>}
                 </div>
               </div>
             </Group>
 
             {removed?.length > 0 && (
-              <Group id="removed" open={open} onToggle={toggle} icon="🗑" title={t("board_removed")} count={removed.length} tone="muted" summary={t("board_sum_removed")}>
+              <Group id="removed" open={open} onToggle={toggle} icon="trash" title={t("board_removed")} count={removed.length} tone="muted" summary={t("board_sum_removed")}>
                 <p className="small muted">{t("board_removed_help")}</p>
                 <div className="card flush-card">
                   {removed.map((r) => (
                     <div key={r.id} className="bin-row">
-                      <span className="post-i">{KIND_ICON[r.kind]}</span>
+                      <span className="post-i"><Icon name={KIND_ICON[r.kind]} size={18} /></span>
                       <span className="grow">
                         <b>{ut(r.title)}</b>
-                        <span className="small muted">{t("board_removed_by", { name: r.removed_by || "—", when: ago(r.deleted_at, t) })} · {t("board_purge", { date: fmtDate(r.purge_at, lang) })}</span>
+                        <Meta className="small muted">{t("board_removed_by", { name: r.removed_by || t("someone"), when: ago(r.deleted_at, t) })}{t("board_purge", { date: fmtDate(r.purge_at, lang) })}</Meta>
                       </span>
                       <button className="btn btn-sm btn-outline" onClick={() => restore(r)}><Icon name="restore" size={16} /> {t("board_restore")}</button>
                     </div>
@@ -171,12 +171,12 @@ function Group({ id, open, onToggle, icon, title, count, tone, summary, children
   return (
     <section className={`group tone-${tone || "muted"} ${isOpen ? "open" : ""}`}>
       <button className="group-head" onClick={() => onToggle(id)} aria-expanded={isOpen}>
-        <span className="group-i">{icon}</span>
+        <span className="group-i"><Icon name={icon} size={20} /></span>
         <span className="group-text">
           <span className="group-title">{title}{count != null && <span className="count">{count}</span>}</span>
           <span className="group-sum">{summary}</span>
         </span>
-        <span className="group-cta">{isOpen ? t("grp_close") : t("grp_open")} <span className="chev">›</span></span>
+        <span className="group-cta"><span className="cta-label">{isOpen ? t("grp_close") : t("grp_open")}</span><span className="chev"><Icon name="chevron" size={18} /></span></span>
       </button>
       {isOpen && <div className="group-body">{children}</div>}
     </section>
@@ -185,29 +185,29 @@ function Group({ id, open, onToggle, icon, title, count, tone, summary, children
 
 export function PostCard({ p, onDelete, live, big }) {
   const { t, ut, lang } = useI18n();
-  const icon = p.kind === "outage" ? UTIL_ICON[p.data?.utility] || "⚠️" : p.kind === "work" ? WORK_ICON[p.data?.work] || "🛠️" : KIND_ICON[p.kind];
+  const icon = p.kind === "outage" ? UTIL_ICON[p.data?.utility] || "alert" : p.kind === "work" ? WORK_ICON[p.data?.work] || "wrench" : KIND_ICON[p.kind];
   const sameDay = p.starts_at && p.ends_at && isoToISTDate(p.starts_at) === isoToISTDate(p.ends_at);
   return (
     <div className={`card post k-${p.kind} ${live ? "is-live" : ""} ${p.pinned ? "is-pinned" : ""} ${big ? "big" : ""}`}>
-      <span className="post-i">{icon}</span>
+      <span className="post-i"><Icon name={icon} size={18} /></span>
       <div className="stack-xs grow">
         <div className="row between gap8">
-          <span className="small muted">
+          <Meta className="small muted">
             {p.kind === "outage" ? t(`util_${p.data?.utility || "other"}`) : p.kind === "work" ? t(`work_${p.data?.work || "other"}`) : t(`kind_${p.kind}`)}
-            {p.hostel_id == null && ` · ${t("board_all_hostels")}`}{p.pinned && ` · ${t("board_pinned")}`}
-          </span>
+            {p.hostel_id == null && t("board_all_hostels")}{p.pinned && t("board_pinned")}
+          </Meta>
           {onDelete && <button className="icon-btn sm" onClick={onDelete} aria-label={t("board_delete")}><Icon name="trash" size={16} /></button>}
         </div>
         <b className="post-title">{ut(p.title)}</b>
         {p.starts_at && (
           <div className={`when ${live ? "live" : ""}`}>
-            🗓 {fmtDateTime(p.starts_at, lang)}{p.ends_at && ` – ${sameDay ? fmtTime(p.ends_at, lang) : fmtDateTime(p.ends_at, lang)}`}
+            <Icon name="calendar" size={14} />{fmtDateTime(p.starts_at, lang)}{p.ends_at && ` – ${sameDay ? fmtTime(p.ends_at, lang) : fmtDateTime(p.ends_at, lang)}`}
           </div>
         )}
-        {p.data?.action && <div className="action-note">👉 {ut(p.data.action)}</div>}
+        {p.data?.action && <div className="action-note">{ut(p.data.action)}</div>}
         {p.body && <div className="post-body">{ut(p.body)}</div>}
         {p.photos?.length > 0 && <div className="photos">{p.photos.map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer" className="thumb"><img src={u} alt="" /></a>)}</div>}
-        {!big && <span className="small muted">{p.author ? t("board_by", { name: p.author }) + " · " : ""}{ago(p.created_at, t)}</span>}
+        {!big && <Meta className="small muted">{p.author && t("board_by", { name: p.author })}{ago(p.created_at, t)}</Meta>}
       </div>
     </div>
   );
@@ -233,9 +233,9 @@ export function WaterCard({ w, big }) {
         </div>
       )}
       <div className="water-meta small">
-        <span>{t("board_tested", { date: fmtDate(w.tested_on, lang) })}{w.tested_by && ` · ${w.tested_by}`}</span>
-        {w.last_cleaned && <span>🧽 {t("board_cleaned", { date: fmtDate(w.last_cleaned, lang) })}</span>}
-        {w.next_cleaning && <span className={cleaningOverdue(w.next_cleaning) ? "danger" : ""}>⏭ {t("board_next_clean", { date: fmtDate(w.next_cleaning, lang) })}</span>}
+        <span>{t("board_tested", { date: fmtDate(w.tested_on, lang) })}{w.tested_by && `, ${ut(w.tested_by)}`}</span>
+        {w.last_cleaned && <span>{t("board_cleaned", { date: fmtDate(w.last_cleaned, lang) })}</span>}
+        {w.next_cleaning && <span className={cleaningOverdue(w.next_cleaning) ? "danger" : ""}>{t("board_next_clean", { date: fmtDate(w.next_cleaning, lang) })}</span>}
       </div>
       {!big && w.body && <div className="small post-body">{ut(w.body)}</div>}
       {!big && w.photos?.length > 0 && <div className="photos">{w.photos.map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer" className="thumb"><img src={u} alt="" /></a>)}</div>}

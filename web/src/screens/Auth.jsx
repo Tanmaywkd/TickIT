@@ -3,7 +3,7 @@ import { api } from "../api/index.js";
 import { useI18n } from "../i18n/index.jsx";
 import { ALLOWED_DOMAIN, HOSTELS, SECTIONS } from "../lib/constants.js";
 import { useApp, LangToggle } from "../App.jsx";
-import { BrandMark, CREDIT, go } from "../components/ui.jsx";
+import { BrandMark, CREDIT, Meta, go } from "../components/ui.jsx";
 
 export function Login() {
   const { t } = useI18n();
@@ -41,7 +41,7 @@ export function Login() {
                   <button key={u.id} className="pick" onClick={() => { api.demoSwitch(u.id); go(""); }}>
                     <b>{u.full_name}</b>
                     <span className="small muted">
-                      {u.hr_hostels.length ? t("hr_hostels", { list: u.hr_hostels.join(", ") }) : u.role === "worker" ? t(`cat_${u.trade}`) : u.role === "admin" ? t("role_admin") : u.hostel_id ? `${t("hostel_n", { n: u.hostel_id })} · ${u.room}` : t(`role_${u.role}`)}
+                      {u.hr_hostels.length ? t("hr_hostels", { list: u.hr_hostels.join(", ") }) : u.role === "worker" ? t(`cat_${u.trade}`) : u.role === "admin" ? t("role_admin") : u.hostel_id ? `${t("hostel_n", { n: u.hostel_id })}, ${t("detail_room")} ${u.room}` : t(`role_${u.role}`)}
                     </span>
                   </button>
                 ))}
@@ -118,7 +118,7 @@ export function ProfileForm({ first }) {
       <h1>{t("profile_title")}</h1>
       {first && <p className="muted">{t("profile_intro")}</p>}
       <div className="card stack">
-        <div className="small muted">{me.email} · {me.hr_hostels.length ? t("hr_hostels", { list: me.hr_hostels.join(", ") }) : t(`role_${me.role}`)}{me.trade ? ` · ${t(`cat_${me.trade}`)}` : ""}</div>
+        <Meta className="small muted">{me.email}{me.hr_hostels.length ? t("hr_hostels", { list: me.hr_hostels.join(", ") }) : t(`role_${me.role}`)}{me.trade && t(`cat_${me.trade}`)}</Meta>
         <label className="field"><span className="label">{t("profile_name")} *</span><input required value={f.full_name} onChange={set("full_name")} /></label>
         <label className="field"><span className="label">{t("profile_phone")}</span><input type="tel" inputMode="tel" value={f.phone} onChange={set("phone")} /></label>
         {resident && (
@@ -126,7 +126,7 @@ export function ProfileForm({ first }) {
             <div className="grid2">
               <label className="field"><span className="label">{t("profile_hostel")} *</span>
                 <select required value={f.hostel_id} onChange={set("hostel_id")}>
-                  <option value="">—</option>
+                  <option value="">{t("choose")}</option>
                   {HOSTELS.map((h) => <option key={h} value={h}>{t("hostel_n", { n: h })}</option>)}
                 </select>
               </label>
@@ -134,7 +134,7 @@ export function ProfileForm({ first }) {
             </div>
             <label className="field"><span className="label">{t("profile_section")}</span>
               <select value={f.section} onChange={set("section")}>
-                <option value="">—</option>
+                <option value="">{t("choose")}</option>
                 {SECTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
             </label>

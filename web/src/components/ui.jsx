@@ -27,6 +27,39 @@ const PATHS = {
   pin: "M4 5h16v11H4zM8 20h8M12 16v4M8 9h8M8 12h5",
   trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
   tv: "M3 5h18v12H3zM8 21h8",
+  // categories
+  bolt: "M13 3 5 14h6l-1 7 8-11h-6z",
+  tap: "M3 10h8V7h4v3h2a3 3 0 0 1 3 3v2h-4v-1a1 1 0 0 0-1-1H3zM7 7h8M17.5 19.5c0-1 .8-2 1.5-3 .7 1 1.5 2 1.5 3a1.5 1.5 0 0 1-3 0",
+  chair: "M7 3v9h10V3M5 12h14v3H5zM7 15v6M17 15v6",
+  brick: "M3 5h18v14H3zM3 9.7h18M3 14.3h18M9 5v4.7M15 5v4.7M6 9.7v4.6M12 9.7v4.6M18 9.7v4.6M9 14.3V19M15 14.3V19",
+  broom: "M15 3l-3.5 8M8 11h7l2 4H6zM6 15l-1 6M10 15l-.5 6M14 15l.5 6M17 15l1 6",
+  bug: "M8 10a4 4 0 0 1 8 0v4a4 4 0 0 1-8 0zM12 10v8M8 12.5H4M20 12.5h-4M8 16.5l-3 2M16 16.5l3 2M9.5 7 7.5 4M14.5 7l2-3",
+  wifi: "M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01",
+  snow: "M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17M9 4l3 2 3-2M9 20l3-2 3 2",
+  note: "M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6",
+  // board, alerts, forms
+  calendar: "M4 6h16v15H4zM4 10h16M9 3v4M15 3v4",
+  clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
+  hand: "M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10V4.5a1.5 1.5 0 0 1 3 0V11M14 10.5V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-.5A6.5 6.5 0 0 1 5 18.6L3.5 15a1.5 1.5 0 0 1 2.6-1.4L8 16",
+  drop: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z",
+  plug: "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4",
+  pushpin: "M9 3h6l-1 6 3 3H7l3-3zM12 12v9",
+  alert: "M12 4 2.5 20h19zM12 10v4M12 17h.01",
+  chat: "M4 5h16v11H9l-5 4z",
+  pause: "M9 5v14M15 5v14",
+  undo: "M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
+  link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
+  spark: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6",
+  bed: "M3 18V6M3 13h18v5M21 13v-1a3 3 0 0 0-3-3h-7v4M7 11.5a1.5 1.5 0 1 0 0-.01",
+  people: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M16 11a3 3 0 1 0 0-6M17 14a5 5 0 0 1 4 6",
+  tank: "M5 7h14v13H5zM5 7c0-1.5 3-3 7-3s7 1.5 7 3M9 12h6",
+  paint: "M4 4h13v5H4zM17 6.5h3V12h-8v3M11 15h2v6h-2z",
+  chevron: "M9 6l6 6-6 6",
+  party: "M4 20 9 7l8 8zM14 4v2M18 6l-1.5 1.5M20 10h-2M12 9l2-2",
+  thumbup: "M7 11v9H4v-9zM7 11l4-7a2 2 0 0 1 3 2l-1 4h6a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.8 20H7",
+  thumbdown: "M7 13V4H4v9zM7 13l4 7a2 2 0 0 0 3-2l-1-4h6a2 2 0 0 0 2-2.3l-1.2-6A2 2 0 0 0 17.8 4H7",
+  globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18",
+  flask: "M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3",
 };
 export function Icon({ name, size = 22, ...rest }) {
   return (
@@ -40,9 +73,9 @@ export function Icon({ name, size = 22, ...rest }) {
 export function BrandMark({ size = 30 }) {
   return (
     <svg className="logo-mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="#2a2463" />
-      <rect x="6" y="6" width="20" height="20" rx="5" fill="none" stroke="var(--accent)" strokeWidth="2" opacity=".45" />
-      <path d="M10.2 16.4l4 4 8-9" fill="none" stroke="var(--accent)" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+      <rect width="32" height="32" rx="8" style={{ fill: "var(--color-ink-2)" }} />
+      <rect x="6" y="6" width="20" height="20" rx="5" fill="none" style={{ stroke: "var(--color-accent)" }} strokeWidth="2" opacity=".45" />
+      <path d="M10.2 16.4l4 4 8-9" fill="none" style={{ stroke: "var(--color-accent)" }} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -60,6 +93,42 @@ export function StatusChip({ status, overdue }) {
   );
 }
 
+// facts on one line, spaced apart; empty ones drop out
+export function Meta({ children, className = "" }) {
+  const items = (Array.isArray(children) ? children : [children]).flat().filter((x) => x !== null && x !== undefined && x !== false && x !== "");
+  return <span className={`meta ${className}`}>{items.map((x, i) => <span key={i}>{x}</span>)}</span>;
+}
+export function CatIcon({ id, size = 16 }) { return <Icon name={catIcon(id)} size={size} />; }
+
+// The signature: five boxes ticked off as a complaint moves (filed → SA → visit → fixed? → resolved)
+export const STEPS = ["submitted", "with_sa", "assigned", "work_done", "resolved"];
+const stepOf = (status) => status === "needs_info" ? 0 : status === "on_hold" ? 2 : status === "resolved" ? 5 : STEPS.indexOf(status);
+const TICK = <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2 5 8.6l4.5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+export function Ticks({ status }) {
+  const { t } = useI18n();
+  if (status === "duplicate") return null;
+  const at = stepOf(status), held = status === "on_hold" || status === "needs_info";
+  return (
+    <span className="ticks" role="img" aria-label={t(`st_${status}`)}>
+      {STEPS.map((s, i) => <i key={s} className={i < at ? "done" : i === at ? (held ? "held" : "cur") : ""}>{i < at && TICK}{i === at && held && <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.3 3v6M7.7 3v6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>}</i>)}
+    </span>
+  );
+}
+export function Track({ status }) {
+  const { t } = useI18n();
+  const at = stepOf(status), held = status === "on_hold" || status === "needs_info";
+  return (
+    <ol className="track" aria-label="progress">
+      {STEPS.map((s, i) => (
+        <li key={s} className={i < at ? "done" : i === at ? (held ? "held" : "cur") : ""} aria-current={i === at ? "step" : undefined}>
+          <span className="box">{i < at && <svg width="16" height="16" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2 5 8.6l4.5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}</span>
+          {i === at && held ? t(`st_${status}`) : t(`st_${s}`)}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export function PriorityChip({ p }) {
   const { t } = useI18n();
   if (!p) return null;
@@ -70,25 +139,32 @@ export function PriorityChip({ p }) {
 export function ComplaintCard({ c, onMeToo, showHostel, base, selected }) {
   const { t, ut, lang } = useI18n();
   return (
-    <a className={`card ccard p-${c.priority || "none"} ${c.priority === "sos" ? "is-sos" : ""} ${selected ? "selected" : ""}`} href={base ? `#${base}/${c.id}` : `#/c/${c.id}`}>
-      <div className="ccard-icon" aria-hidden="true">{catIcon(c.category)}</div>
+    <a className={`card ccard p-${c.priority || "none"} ${c.priority === "sos" ? "is-sos" : ""} ${c.overdue ? "is-overdue" : ""} ${selected ? "selected" : ""}`} href={base ? `#${base}/${c.id}` : `#/c/${c.id}`}>
       <div className="ccard-body">
         <div className="ccard-top">
-          <span className="muted small">#{c.id} · {t(`cat_${c.category}`)} · {showHostel ? `H${c.hostel_id} · ` : ""}{c.kind === "common" ? ut(c.location) : c.room ? `${t("detail_room")} ${c.room}` : ""}</span>
-          <span className="muted small">{ago(c.created_at, t)}</span>
+          <Meta>
+            <span className="ticket-no">#{c.id}</span>
+            <span className="meta-i"><CatIcon id={c.category} size={16} />{t(`cat_${c.category}`)}</span>
+            {showHostel && `H${c.hostel_id}`}
+            {c.kind === "common" ? ut(c.location) : c.room ? `${t("detail_room")} ${c.room}` : ""}
+          </Meta>
+          <span>{ago(c.created_at, t)}</span>
         </div>
         <div className="ccard-title">{ut(c.title)}</div>
-        <div className="ccard-meta">
-          <PriorityChip p={c.priority} />
-          <StatusChip status={c.status} overdue={c.overdue} />
-          {c.supporters > 0 && <span className="chip chip-ghost">+{c.supporters}</span>}
-          {c.due_at && !["resolved", "duplicate", "work_done"].includes(c.status) && <span className={`small ${c.overdue ? "danger" : "muted"}`}>{dueText(c.due_at, t)}</span>}
-          {c.status === "assigned" && c.visit_at && <span className="small muted">🗓 {fmtDateTime(c.visit_at, lang)}</span>}
+        <div className="ccard-foot">
+          <div className="ccard-meta">
+            <PriorityChip p={c.priority} />
+            <StatusChip status={c.status} overdue={c.overdue} />
+            {c.supporters > 0 && <span className="chip chip-ghost" title={t("me_too")}><Icon name="hand" size={12} />+{c.supporters}</span>}
+            {c.due_at && !["resolved", "duplicate", "work_done"].includes(c.status) && <span className={c.overdue ? "danger" : "muted"}>{dueText(c.due_at, t)}</span>}
+          </div>
+          <Ticks status={c.status} />
         </div>
+        {c.status === "assigned" && c.visit_at && <span className="small muted meta-i"><Icon name="calendar" size={14} />{fmtDateTime(c.visit_at, lang)}</span>}
         {onMeToo && !c.is_mine && !["resolved", "duplicate"].includes(c.status) && (
           <button className={`btn btn-sm ${c.i_support ? "btn-soft" : "btn-outline"}`}
             onClick={(e) => { e.preventDefault(); onMeToo(c); }}>
-            {c.i_support ? `✓ ${t("me_too_on")}` : `✋ ${t("me_too")}`}
+            <Icon name={c.i_support ? "check" : "hand"} size={16} />{c.i_support ? t("me_too_on") : t("me_too")}
           </button>
         )}
       </div>

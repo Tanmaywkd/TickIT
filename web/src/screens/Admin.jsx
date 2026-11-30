@@ -3,7 +3,7 @@ import { api } from "../api/index.js";
 import { useI18n } from "../i18n/index.jsx";
 import { useApp } from "../App.jsx";
 import { CATEGORIES, HOSTELS, PRIORITIES, ROLES } from "../lib/constants.js";
-import { ErrorBox, Icon, Loading, Sheet, Tabs, useLoad } from "../components/ui.jsx";
+import { ErrorBox, Icon, Loading, Meta, Sheet, Tabs, useLoad } from "../components/ui.jsx";
 
 // Tiny CSV parser (handles quoted fields)
 function parseCsv(text) {
@@ -55,7 +55,7 @@ function People() {
         <button key={p.id} className="pick-row" onClick={() => setEdit(p)}>
           <span className={`role-dot r-${p.role}`} />
           <span><b>{p.full_name || p.email}</b>
-            <span className="small muted">{p.email} · {t(`role_${p.role}`)}{p.trade ? ` · ${t(`cat_${p.trade}`)}` : ""}{p.hr_hostels.length ? ` · HR H${p.hr_hostels.join(",")}` : ""}</span>
+            <Meta className="small muted">{p.email}{t(`role_${p.role}`)}{p.trade && t(`cat_${p.trade}`)}{p.hr_hostels.length > 0 && `HR H${p.hr_hostels.join(",")}`}</Meta>
           </span>
         </button>
       ))}

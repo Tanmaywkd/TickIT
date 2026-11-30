@@ -2,11 +2,10 @@ import { useEffect, useState } from "react";
 import { api } from "../api/index.js";
 import { useI18n } from "../i18n/index.jsx";
 import { useApp } from "../App.jsx";
-import { PRIORITIES, catIcon } from "../lib/constants.js";
+import { PRIORITIES } from "../lib/constants.js";
 import { fmtDateTime, dueText, ago, todayIST, istToISO, isoToISTDate, isoToISTTime } from "../lib/time.js";
-import { ErrorBox, Icon, Loading, Panel, PhotoPicker, PriorityChip, Sheet, StatusChip, useLoad } from "../components/ui.jsx";
+import { CatIcon, ErrorBox, Icon, Loading, Meta, Panel, PhotoPicker, PriorityChip, Sheet, StatusChip, Track, useLoad } from "../components/ui.jsx";
 
-const STEPS = ["submitted", "with_sa", "assigned", "work_done", "resolved"];
 
 export default function Detail({ id, inDrawer, onChanged }) {
   const { t, ut, lang } = useI18n();
@@ -37,8 +36,6 @@ export default function Detail({ id, inDrawer, onChanged }) {
   if (isStaff && ["assigned", "on_hold"].includes(c.status)) actions.push(["pdf", t("act_pdf"), "btn-outline"]);
   const canMeToo = c.kind === "common" && !c.is_mine && !closed && c.hostel_id === me.hostel_id;
 
-  const stepIdx = c.status === "needs_info" ? 0 : c.status === "on_hold" ? 2 : STEPS.indexOf(c.status);
-
   const shareUrl = `${location.href.split("#")[0]}#/c/${c.id}`;
   const shareText = t("share_text", { hostel: c.hostel_id, title: ut(c.title), where: c.location ? ` (${ut(c.location)})` : "" });
   const canShare = c.kind === "common" && !closed && (c.hostel_id === me.hostel_id || isHr);
@@ -48,21 +45,20 @@ export default function Detail({ id, inDrawer, onChanged }) {
       <div className="stack">
         {!inDrawer && <button className="btn btn-link back" onClick={() => history.length > 1 ? history.back() : (location.hash = "/")}><Icon name="back" size={18} /> {t("back")}</button>}
         <div className={`card detail-head p-${c.priority || "none"}`}>
-          <div className="row gap8 wrap">
-            <span className="big-emoji">{catIcon(c.category)}</span>
-            <span className="muted">#{c.id} · {t(`cat_${c.category}`)} · {ago(c.created_at, t)}</span>
-          </div>
+          <Meta>
+            <span className="ticket-no">#{c.id}</span>
+            <span className="meta-i"><span className="big-emoji"><CatIcon id={c.category} size={16} /></span>{t(`cat_${c.category}`)}</span>
+            {ago(c.created_at, t)}
+          </Meta>
           <h1 className="detail-title">{ut(c.title)}</h1>
           <div className="row gap8 wrap"><PriorityChip p={c.priority} /><StatusChip status={c.status} overdue={c.overdue} />
             {c.reopen_count > 0 && <span className="chip chip-ghost">{t("detail_reopened", { n: c.reopen_count })}</span>}
           </div>
           {c.status !== "duplicate" && (
-            <ol className="stepper" aria-label="progress">
-              {STEPS.map((s, i) => <li key={s} className={i < stepIdx ? "done" : i === stepIdx ? "cur" : ""}><span />{t(`st_${s}`)}</li>)}
-            </ol>
+            <Track status={c.status} />
           )}
-          {c.status === "duplicate" && <a className="btn btn-outline btn-sm" href={`#/c/${c.duplicate_of}`}>{t("detail_dup_of", { id: c.duplicate_of })} →</a>}
-          {c.status === "on_hold" && c.hold_reason && <div className="note-card"><b>{t("detail_hold")}:</b> {ut(c.hold_reason)}</div>}
+          {c.status === "duplicate" && <a className="btn btn-outline btn-sm" href={`#/c/${c.duplicate_of}`}><Icon name="link" size={16} />{t("detail_dup_of", { id: c.duplicate_of })}</a>}
+          {c.status === "on_hold" && c.hold_reason && <p className="hold-line"><Icon name="pause" size={16} /><span><b>{t("detail_hold")}:</b> {ut(c.hold_reason)}</span></p>}
         </div>
 
 
@@ -73,20 +69,20 @@ export default function Detail({ id, inDrawer, onChanged }) {
             {c.location && <><dt>{t("detail_location")}</dt><dd>{ut(c.location)}</dd></>}
             <dt>{t("detail_reporter")}</dt>
             <dd>{c.reporter ? <>{c.reporter.name || c.reporter.email}{c.reporter.phone && (isStaff || isWorker || isHr) && <a className="call" href={`tel:${c.reporter.phone}`}><Icon name="phone" size={14} /> {c.reporter.phone}</a>}</> : t("detail_resident")}</dd>
-            {c.supporters > 0 && <><dt>✋</dt><dd>{t("detail_supporters", { n: c.supporters })}</dd></>}
-            {c.due_at && !closed && <><dt>{t("detail_due")}</dt><dd className={c.overdue ? "danger" : ""}>{fmtDateTime(c.due_at, lang)} · {dueText(c.due_at, t)}</dd></>}
+            {c.supporters > 0 && <><dt><span className="meta-i"><Icon name="hand" size={14} />{t("me_too")}</span></dt><dd>{t("detail_supporters", { n: c.supporters })}</dd></>}
+            {c.due_at && !closed && <><dt>{t("detail_due")}</dt><dd className={c.overdue ? "danger" : ""}><Meta>{fmtDateTime(c.due_at, lang)}{dueText(c.due_at, t)}</Meta></dd></>}
             {c.visit_at && <><dt>{t("detail_visit")}</dt><dd>{fmtDateTime(c.visit_at, lang)}{c.visit_until && ` – ${new Date(c.visit_until).toLocaleTimeString(lang === "hi" ? "hi-IN" : "en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" })}`}</dd></>}
-            {(c.worker || c.contractor) && <><dt>{t("detail_worker")}</dt><dd>{c.worker ? `${c.worker.name} · ${t(`cat_${c.worker.trade}`)}` : `${c.contractor.name}${c.contractor.agency ? `, ${c.contractor.agency}` : ""}`}
+            {(c.worker || c.contractor) && <><dt>{t("detail_worker")}</dt><dd>{c.worker ? <Meta>{c.worker.name}{t(`cat_${c.worker.trade}`)}</Meta> : `${c.contractor.name}${c.contractor.agency ? `, ${c.contractor.agency}` : ""}`}
               {(c.worker?.phone || c.contractor?.phone) && <a className="call" href={`tel:${c.worker?.phone || c.contractor?.phone}`}><Icon name="phone" size={14} /> {c.worker?.phone || c.contractor?.phone}</a>}</dd></>}
             {(c.availability?.slots?.length > 0 || c.availability?.enter_ok || c.availability?.note) && <><dt>{t("detail_availability")}</dt>
-              <dd>{(c.availability.slots || []).map((s) => t(`slot_${s}`)).join(", ")}{c.availability.enter_ok && <div className="ok">✓ {t("detail_enter_ok")}</div>}{c.availability.note && <div className="muted">{ut(c.availability.note)}</div>}</dd></>}
+              <dd>{(c.availability.slots || []).map((s) => t(`slot_${s}`)).join(", ")}{c.availability.enter_ok && <div className="ok meta-i"><Icon name="check" size={14} />{t("detail_enter_ok")}</div>}{c.availability.note && <div className="muted">{ut(c.availability.note)}</div>}</dd></>}
             {c.rating && <><dt>{t("detail_rating")}</dt><dd>{"★".repeat(c.rating)}{"☆".repeat(5 - c.rating)}{c.feedback && <div className="muted">“{c.feedback}”</div>}</dd></>}
           </dl>
           {c.description && <p className="desc">{ut(c.description)}</p>}
         {lang === "hi" && (
           <a className="btn btn-sm btn-outline translate" target="_blank" rel="noreferrer"
             href={`https://translate.google.com/?sl=auto&tl=hi&op=translate&text=${encodeURIComponent([c.title, c.location, c.description].filter(Boolean).join("\n"))}`}>
-            🌐 {t("translate_link")}
+            <Icon name="globe" size={16} />{t("translate_link")}
           </a>
         )}
           {c.photos?.length > 0 && <div className="photos">{c.photos.map((p, i) => <a key={i} href={p} target="_blank" rel="noreferrer" className="thumb"><img src={p} alt="" /></a>)}</div>}
@@ -116,7 +112,7 @@ export default function Detail({ id, inDrawer, onChanged }) {
             )}
             {canMeToo && (
               <button className={`btn btn-block ${c.i_support ? "btn-soft" : "btn-outline"}`} onClick={() => run(() => api.meToo(c.id, !c.i_support)).catch((x) => toast(x.message))}>
-                {c.i_support ? `✓ ${t("me_too_on")}` : `✋ ${t("me_too")}`}
+                <Icon name={c.i_support ? "check" : "hand"} size={18} />{c.i_support ? t("me_too_on") : t("me_too")}
               </button>
             )}
             {canShare && (
@@ -131,11 +127,11 @@ export default function Detail({ id, inDrawer, onChanged }) {
             {c.events.map((e, i) => (
               <li key={i} className={`ev ev-${e.type}`}>
                 <div><b>{t(`ev_${e.type}`, { priority: e.meta?.priority ? t(`pr_${e.meta.priority}`) : "", of: e.meta?.of, from: e.meta?.from })}</b>
-                  {(e.meta?.worker || e.meta?.contractor) && <span className="muted"> · {e.meta.worker || e.meta.contractor}</span>}
-                  {e.meta?.rating && <span> · {"★".repeat(e.meta.rating)}</span>}
+                  {(e.meta?.worker || e.meta?.contractor) && <span className="muted">, {e.meta.worker || e.meta.contractor}</span>}
+                  {e.meta?.rating && <span className="muted" aria-label={`${e.meta.rating}/5`}> {"★".repeat(e.meta.rating)}</span>}
                 </div>
                 {e.note && <div className="ev-note">{ut(e.note)}</div>}
-                <div className="small muted">{fmtDateTime(e.created_at, lang)}{e.actor && ` · ${e.actor}`}</div>
+                <Meta className="small muted">{fmtDateTime(e.created_at, lang)}{e.actor}</Meta>
               </li>
             ))}
           </ol>
@@ -210,7 +206,7 @@ function DupSheet({ c, onClose, run }) {
         {!list && <Loading />}
         {options.map((x) => (
           <button key={x.id} className={`pick-row ${pick === x.id ? "on" : ""}`} onClick={() => setPick(x.id)}>
-            <span>{catIcon(x.category)}</span><span><b>#{x.id} {ut(x.title)}</b><span className="small muted">{ut(x.location) || `${t("detail_room")} ${x.room}`} · {t(`st_${x.status}`)}</span></span>
+            <span><CatIcon id={x.category} size={20} /></span><span><b>#{x.id} {ut(x.title)}</b><Meta className="small muted">{ut(x.location) || `${t("detail_room")} ${x.room}`}{t(`st_${x.status}`)}</Meta></span>
           </button>
         ))}
         {list && !options.length && <div className="muted">{t("q_empty")}</div>}
@@ -230,7 +226,7 @@ function ResubmitSheet({ c, onClose, run }) {
   return (
     <Sheet title={t("act_edit_resubmit")} onClose={onClose}>
       <div className="stack-sm">
-        {last?.note && <div className="note-card">💬 {ut(last.note)}</div>}
+        {last?.note && <div className="note-card">{ut(last.note)}</div>}
         <textarea rows={4} value={d} onChange={(e) => setD(e.target.value)} placeholder={t("new_details_ph")} />
         <PhotoPicker label={t("new_photo")} value={photos} onChange={setPhotos} />
         {err && <div className="err">{err}</div>}
@@ -252,8 +248,8 @@ function VerifySheet({ c, onClose, run }) {
         {c.completion_photo && <img className="verify-photo" src={c.completion_photo} alt="" />}
         {c.completion_note && <div className="note-card">{ut(c.completion_note)}</div>}
         <div className="grid2">
-          <button className={`opt ${ok === true ? "on ok-on" : ""}`} onClick={() => setOk(true)}><span className="opt-emoji">👍</span><b>{t("act_verify_yes")}</b></button>
-          <button className={`opt ${ok === false ? "on bad-on" : ""}`} onClick={() => setOk(false)}><span className="opt-emoji">👎</span><b>{t("act_verify_no")}</b></button>
+          <button className={`opt ${ok === true ? "on ok-on" : ""}`} onClick={() => setOk(true)}><span className="opt-emoji"><Icon name="thumbup" /></span><b>{t("act_verify_yes")}</b></button>
+          <button className={`opt ${ok === false ? "on bad-on" : ""}`} onClick={() => setOk(false)}><span className="opt-emoji"><Icon name="thumbdown" /></span><b>{t("act_verify_no")}</b></button>
         </div>
         {ok === true && (
           <>
@@ -333,9 +329,9 @@ function AssignSheet({ c, onClose, run }) {
             {!workers && <Loading />}
             {sorted.map((w) => (
               <button key={w.id} className={`pick-row ${wid === w.id ? "on" : ""}`} onClick={() => setWid(w.id)}>
-                <span>{catIcon(w.trade)}</span>
-                <span><b>{w.name}</b><span className="small muted">{t(`cat_${w.trade}`)} · {t("as_open_jobs", { n: w.open_jobs })}</span></span>
-                {wid === w.id && <span className="chip chip-ghost">✓</span>}
+                <span><CatIcon id={w.trade} size={20} /></span>
+                <span><b>{w.name}</b><Meta className="small muted">{t(`cat_${w.trade}`)}{t("as_open_jobs", { n: w.open_jobs })}</Meta></span>
+                {wid === w.id && <Icon name="check" size={20} />}
               </button>
             ))}
           </div>
@@ -353,12 +349,12 @@ function AssignSheet({ c, onClose, run }) {
         </div>
         {c.kind === "personal" && (
           <div className={`note-card ${clash ? "warn-card" : ""}`}>
-            {c.availability?.slots?.length > 0 && <div>🕑 {(c.availability.slots).map((s) => t(`slot_${s}`)).join(", ")}</div>}
-            {c.availability?.enter_ok && <div className="ok">✓ {t("as_enter_ok")}</div>}
+            {c.availability?.slots?.length > 0 && <div className="meta-i"><Icon name="clock" size={14} />{(c.availability.slots).map((s) => t(`slot_${s}`)).join(", ")}</div>}
+            {c.availability?.enter_ok && <div className="ok meta-i"><Icon name="check" size={14} />{t("as_enter_ok")}</div>}
             {!section ? <div className="muted small">{t("as_no_section")}</div> : classes && (
               <>
                 <div className="small"><b>{t("as_classes", { section })}</b>: {classes.length ? classes.map((k) => `${k.start.slice(0, 5)}–${k.end.slice(0, 5)}`).join(", ") : t("as_no_classes")}</div>
-                {clash && <div className="danger"><b>⚠ {t("as_clash", { label: clash.label || "", start: clash.start.slice(0, 5), end: clash.end.slice(0, 5) })}</b></div>}
+                {clash && <div className="danger"><b className="meta-i"><Icon name="alert" size={14} />{t("as_clash", { label: clash.label || "", start: clash.start.slice(0, 5), end: clash.end.slice(0, 5) })}</b></div>}
               </>
             )}
           </div>

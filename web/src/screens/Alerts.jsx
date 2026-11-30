@@ -2,9 +2,9 @@ import { useEffect, useRef } from "react";
 import { api } from "../api/index.js";
 import { useI18n } from "../i18n/index.jsx";
 import { ago } from "../lib/time.js";
-import { Empty, ErrorBox, Loading, useLoad } from "../components/ui.jsx";
+import { Empty, ErrorBox, Icon, Loading, useLoad } from "../components/ui.jsx";
 
-const ICON = { sos: "🚨", overdue: "⏰", new: "🆕", work_done: "✅", sent_back: "💬", scheduled: "🗓", job: "🔧", reopened: "↩️", on_hold: "⏸", resolved: "🎉", duplicate: "🔗", reminder: "🔔", hostel_issue: "✋" };
+const ICON = { sos: "alert", overdue: "clock", new: "spark", work_done: "check", sent_back: "chat", scheduled: "calendar", job: "wrench", reopened: "undo", on_hold: "pause", resolved: "party", duplicate: "link", reminder: "bell", hostel_issue: "hand" };
 
 // alerts whose body is something a person wrote (HR's question, hold reason, why it's not fixed)
 const NOTE_KINDS = new Set(["sent_back", "on_hold", "reopened", "reprioritised", "sos", "job", "hostel_issue"]);
@@ -38,7 +38,7 @@ export default function Alerts({ onRead }) {
       <div className="stack-sm">
         {list.map((n) => (
           <a key={n.id} href={n.complaint_id ? `#/c/${n.complaint_id}` : "#/"} className={`card alert ${n.read_at ? "" : "unread"} k-${n.kind}`}>
-            <span className="alert-i">{ICON[n.kind] || "•"}</span>
+            <span className="alert-i"><Icon name={ICON[n.kind] || "bell"} size={18} /></span>
             <span>
               {lang === "en" ? <b>{n.title}</b> : <><b>{t(`ntf_${n.kind}`)}</b><span className="small">{ut(ref(n.title))}</span></>}
               {n.body && (lang === "en" || NOTE_KINDS.has(n.kind)) && <span className="small">{lang === "en" ? n.body : localBody(n, t, ut)}</span>}

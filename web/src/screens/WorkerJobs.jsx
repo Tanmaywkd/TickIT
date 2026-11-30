@@ -2,7 +2,7 @@ import { api } from "../api/index.js";
 import { useI18n } from "../i18n/index.jsx";
 import { useApp } from "../App.jsx";
 import { todayIST, isoToISTDate } from "../lib/time.js";
-import { ComplaintCard, ErrorBox, Kanban, Loading, useLoad } from "../components/ui.jsx";
+import { ComplaintCard, ErrorBox, Kanban, Loading, Meta, useLoad } from "../components/ui.jsx";
 
 export default function WorkerJobs({ selected }) {
   const { t } = useI18n();
@@ -20,7 +20,7 @@ export default function WorkerJobs({ selected }) {
 
   return (
     <div className="stack">
-      <div className="page-head"><div><h1>{t("nav_jobs")}</h1><div className="sub">{me.full_name} · {me.trade && t(`cat_${me.trade}`)}</div></div></div>
+      <div className="page-head"><div><h1>{t("nav_jobs")}</h1><Meta className="sub">{me.full_name}{me.trade && t(`cat_${me.trade}`)}</Meta></div></div>
       <Kanban emptyText={t("q_empty")}
         columns={[
           { id: "today", label: t("q_today"), tone: "urgent", items: due },

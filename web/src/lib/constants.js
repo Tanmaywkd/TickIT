@@ -1,15 +1,16 @@
 export const CATEGORIES = [
-  { id: "electrical", icon: "⚡" },
-  { id: "plumbing", icon: "🚰" },
-  { id: "carpentry", icon: "🪑" },
-  { id: "civil", icon: "🧱" },
-  { id: "housekeeping", icon: "🧹" },
-  { id: "pest", icon: "🐜" },
-  { id: "network", icon: "📶" },
-  { id: "appliance", icon: "❄️" },
-  { id: "other", icon: "📝" },
+  { id: "electrical", icon: "bolt" },
+  { id: "plumbing", icon: "tap" },
+  { id: "carpentry", icon: "chair" },
+  { id: "civil", icon: "brick" },
+  { id: "housekeeping", icon: "broom" },
+  { id: "pest", icon: "bug" },
+  { id: "network", icon: "wifi" },
+  { id: "appliance", icon: "snow" },
+  { id: "other", icon: "note" },
 ];
-export const catIcon = (id) => CATEGORIES.find((c) => c.id === id)?.icon ?? "📝";
+// icon names for <Icon>; one line icon per trade
+export const catIcon = (id) => CATEGORIES.find((c) => c.id === id)?.icon ?? "note";
 
 export const PRIORITIES = ["sos", "urgent", "medium", "low"];
 export const DEFAULT_SLA = { sos: 2, urgent: 12, medium: 48, low: 168 };
