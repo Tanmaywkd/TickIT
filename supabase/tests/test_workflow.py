@@ -1,0 +1,317 @@
+"""End-to-end test of the grievance workflow against a local Postgres.
+Usage: python3 test_workflow.py  (expects Postgres on /tmp:5433, user postgres)
+Recreates database `portal_test`, loads stubs + schema, then plays every role.
+"""
+import json, os, sys, uuid
+import psycopg2
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+CONN = dict(host="/tmp", port=5433, user="postgres")
+
+admin = psycopg2.connect(dbname="postgres", **CONN); admin.autocommit = True
+cur = admin.cursor()
+cur.execute("drop database if exists portal_test")
+cur.execute("drop role if exists anon"); cur.execute("drop role if exists authenticated")
+cur.execute("create database portal_test")
+db = psycopg2.connect(dbname="portal_test", **CONN); db.autocommit = True
+q = db.cursor()
+q.execute(open(os.path.join(HERE, "stub_supabase.sql")).read())
+q.execute(open(os.path.join(ROOT, "schema.sql")).read())
+
+passed = 0
+def ok(cond, msg):
+    global passed
+    if not cond:
+        print("FAIL:", msg); sys.exit(1)
+    passed += 1; print("  ok -", msg)
+
+def new_user(email):
+    q.execute("reset role")
+    q.execute("insert into auth.users(email) values (%s) returning id", (email,))
+    return q.fetchone()[0]
+
+def as_user(uid):
+    q.execute("reset role")
+    q.execute("select set_config('request.jwt.claim.sub', %s, false)", (str(uid),))
+    q.execute("set role authenticated")
+
+def rpc(fn, *args):
+    ph = ",".join(["%s"] * len(args))
+    q.execute(f"select public.{fn}({ph})", [json.dumps(a) if isinstance(a, (dict, list)) else a for a in args])
+    return q.fetchone()[0]
+
+def fails(fn, *args, contains=""):
+    try:
+        rpc(fn, *args)
+    except psycopg2.Error as e:
+        return contains.lower() in str(e).lower()
+    return False
+
+def sudo(sql, *a):
+    q.execute("reset role"); q.execute(sql, a)
+
+print("Auth")
+try:
+    new_user("someone@gmail.com"); ok(False, "outside domain blocked")
+except psycopg2.Error:
+    ok(True, "outside-domain email rejected")
+sudo("insert into residents values ('pgp42001@iiml.ac.in','Riya Sharma',9,'922','H')")
+stu = new_user("pgp42001@iiml.ac.in")
+mate = new_user("pgp42002@iiml.ac.in")
+other_hostel = new_user("pgp42003@iiml.ac.in")
+hr = new_user("hr9@iiml.ac.in")
+sa = new_user("sa.office@iiml.ac.in")
+wk = new_user("electrician@iiml.ac.in")
+adm = new_user("infrasec@iiml.ac.in")
+sudo("update profiles set role='admin', full_name='Infra Sec' where id=%s", adm)
+
+as_user(stu); me = rpc("get_me")
+ok(me["hostel_id"] == 9 and me["room"] == "922" and me["full_name"] == "Riya Sharma", "profile auto-filled from resident directory")
+as_user(mate); rpc("save_profile", {"full_name": "Kabir", "hostel_id": "9", "room": "930", "section": "h"})
+as_user(other_hostel); rpc("save_profile", {"full_name": "Zoya", "hostel_id": "12", "room": "1240"})
+as_user(hr); rpc("save_profile", {"full_name": "Hostel Rep Nine", "hostel_id": "9", "room": "901"})
+as_user(sa); rpc("save_profile", {"full_name": "Mr Verma (SA)"})
+as_user(wk); rpc("save_profile", {"full_name": "Ramesh (Electrician)", "phone": "9000000000"})
+
+print("Admin")
+as_user(stu); ok(fails("admin_set_person", str(hr), "admin"), "student cannot use admin functions")
+as_user(adm)
+rpc("admin_set_person", str(hr), "student", None, "{9}")
+rpc("admin_set_person", str(sa), "sa", None, "{}")
+rpc("admin_set_person", str(wk), "worker", "electrical", "{}")
+as_user(hr); ok(rpc("get_me")["hr_hostels"] == [9], "HR mapped to hostel 9")
+as_user(adm); n = rpc("admin_import_timetable", [{"section": "H", "weekday": 2, "start": "10:30", "end": "12:00", "label": "Marketing"}], True)
+ok(n == 1, "timetable imported")
+
+print("Student files personal complaint")
+as_user(stu)
+cid = rpc("submit_complaint", {"kind": "personal", "category": "electrical", "title": "Tube light not working",
+                                "description": "Flickers then dies", "availability": {"slots": ["wk_eve"], "enter_ok": True}})
+c = rpc("get_complaint", cid)
+ok(c["status"] == "submitted" and c["room"] == "922" and c["priority"] is None, "submitted, room from profile, no priority yet")
+as_user(hr); ok(any(n["kind"] == "new" for n in rpc("my_notifications")), "HR notified of new complaint")
+as_user(other_hostel); ok(fails("get_complaint", cid, contains="not allowed"), "other student cannot see personal complaint")
+as_user(mate); ok(fails("get_complaint", cid, contains="not allowed"), "hostel-mate cannot see personal complaint")
+as_user(stu); ok(fails("hr_set_priority", cid, "low", None, contains="not hr"), "student cannot set priority")
+
+print("HR sends back, student resubmits")
+as_user(hr); rpc("hr_send_back", cid, "Which light — tube or bathroom?")
+as_user(stu); ok(rpc("get_complaint", cid)["status"] == "needs_info", "status needs_info")
+ok(any(n["kind"] == "sent_back" for n in rpc("my_notifications")), "student notified of send-back")
+rpc("resubmit_complaint", cid, {"description": "Main tube light over the desk", "note": "added detail"})
+ok(rpc("get_complaint", cid)["status"] == "submitted", "back to submitted after edit")
+
+print("HR prioritises -> auto forwarded to SA")
+as_user(hr); rpc("hr_set_priority", cid, "urgent", "Exams this week")
+c = rpc("get_complaint", cid)
+ok(c["status"] == "with_sa" and c["priority"] == "urgent" and c["due_at"], "with SA, urgent, deadline set")
+as_user(sa); ok(any(x["id"] == cid for x in rpc("list_complaints", "sa")), "appears in SA queue")
+ok(any(n["kind"] == "to_assign" for n in rpc("my_notifications")), "SA notified")
+
+print("SA assigns with timetable check")
+as_user(sa)
+workers = rpc("list_workers"); ok(len(workers) == 1 and workers[0]["trade"] == "electrical", "worker list for SA")
+ok(rpc("classes_on", "H", "2026-12-01")[0]["label"] == "Marketing", "section H has class on Tuesday")
+as_user(stu); ok(rpc("list_workers") == [], "students get no worker list")
+as_user(sa)
+rpc("sa_assign", cid, {"worker_id": str(wk), "visit_at": "2026-12-01T17:00:00+05:30", "visit_until": "2026-12-01T19:00:00+05:30"})
+ok(rpc("get_complaint", cid)["status"] == "assigned", "assigned")
+as_user(stu); ok(any(n["kind"] == "scheduled" and "05:00 PM" in (n["body"] or "") for n in rpc("my_notifications")), "student told visit time in IST")
+as_user(wk); ok([x["id"] for x in rpc("list_complaints", "worker")] == [cid], "worker sees the job")
+ok(rpc("get_complaint", cid)["reporter"]["room"] == "922", "worker sees room")
+
+print("Worker: hold, resume, done needs photo")
+as_user(wk); rpc("set_on_hold", cid, "Need new choke")
+ok(rpc("get_complaint", cid)["status"] == "on_hold", "on hold")
+rpc("resume_job", cid)
+ok(fails("mark_work_done", cid, "fixed", None, contains="photo"), "worker must add photo")
+rpc("mark_work_done", cid, "Replaced choke", "wk/done.jpg")
+ok(rpc("get_complaint", cid)["status"] == "work_done", "work done")
+
+print("Student reopens, then verifies")
+as_user(stu); ok(fails("verify_fix", cid, False, None, "", contains="still wrong"), "reopen needs a reason")
+rpc("verify_fix", cid, False, None, "Still flickering")
+c = rpc("get_complaint", cid); ok(c["status"] == "with_sa" and c["reopen_count"] == 1, "reopened to SA")
+as_user(sa); rpc("sa_assign", cid, {"worker_id": str(wk), "visit_at": "2026-12-02T18:00:00+05:30"})
+as_user(wk); rpc("mark_work_done", cid, "New tube", "wk/done2.jpg")
+as_user(stu); rpc("verify_fix", cid, True, 4, "Works now")
+c = rpc("get_complaint", cid); ok(c["status"] == "resolved" and c["rating"] == 4, "resolved with rating")
+ok([e["type"] for e in c["events"]][:3] == ["submitted", "sent_back", "resubmitted"], "timeline recorded")
+
+print("Common complaint, me too, duplicate")
+as_user(stu)
+cc = rpc("submit_complaint", {"kind": "common", "category": "plumbing", "title": "2nd floor washroom tap leaking", "location": "2nd floor washroom"})
+ok(fails("submit_complaint", {"kind": "common", "category": "plumbing", "title": "No location"}, contains="where"), "common needs location")
+as_user(mate)
+ok(any(x["id"] == cc for x in rpc("list_complaints", "hostel")), "hostel-mate sees common complaint")
+ok(rpc("get_complaint", cc)["reporter"] is None, "reporter hidden from hostel-mate")
+ok(rpc("me_too", cc, True) == 1, "me too counted")
+as_user(other_hostel); ok(fails("me_too", cc, True, contains="residents"), "other hostel cannot me-too")
+as_user(mate)
+dup = rpc("submit_complaint", {"kind": "common", "category": "plumbing", "title": "Tap leaking washroom", "location": "2F washroom"})
+as_user(hr); rpc("hr_mark_duplicate", dup, cc)
+ok(rpc("get_complaint", dup)["status"] == "duplicate", "marked duplicate")
+ok(rpc("get_complaint", cc)["supporters"] == 1, "duplicate reporter folded into supporters (no double count)")
+ok(fails("hr_send_back", cc, "", contains="missing"), "send back needs a note")
+
+print("SOS skips HR")
+as_user(stu)
+sos = rpc("submit_complaint", {"kind": "personal", "category": "electrical", "title": "Sparking from switchboard", "sos": True})
+c = rpc("get_complaint", sos); ok(c["status"] == "with_sa" and c["priority"] == "sos", "SOS straight to SA")
+as_user(sa); ok(any(n["kind"] == "sos" for n in rpc("my_notifications")), "SA got SOS alert")
+as_user(hr); ok(any(n["kind"] == "sos" for n in rpc("my_notifications")), "HR got SOS alert")
+rpc("hr_set_priority", sos, "urgent", "Not sparking, just loose")
+ok(rpc("get_complaint", sos)["priority"] == "urgent", "HR can downgrade SOS")
+
+print("Contract worker via SA, SA marks done without photo")
+as_user(sa); ok(fails("sa_assign", cc, {"contractor": {"name": "X"}, "visit_at": "2026-12-01T09:00:00+05:30"}, contains="not ready"), "SA cannot assign before HR triage")
+as_user(hr); rpc("hr_set_priority", cc, "medium")
+as_user(sa)
+rpc("sa_assign", cc, {"contractor": {"name": "Raju Plumbing", "phone": "98xxxx"}, "visit_at": "2026-12-01T09:00:00+05:30"})
+as_user(mate); ok(any(n["kind"] == "scheduled" for n in rpc("my_notifications")), "supporters told about visit")
+ok(rpc("get_complaint", cc)["contractor"] is None, "contractor phone hidden from hostel-mate")
+as_user(sa); rpc("mark_work_done", cc, "Washer replaced", None)
+as_user(hr); rpc("verify_fix", cc, True, 5, None)
+ok(rpc("get_complaint", cc)["status"] == "resolved", "HR can verify common complaint")
+
+print("Maintenance: overdue + auto-close")
+as_user(stu)
+late = rpc("submit_complaint", {"kind": "personal", "category": "carpentry", "title": "Cupboard hinge broken"})
+as_user(hr); rpc("hr_set_priority", late, "low")
+sudo("update complaints set due_at = now() - interval '1 hour' where id = %s", late)
+sudo("select set_config('request.jwt.claim.sub', '', false), public.run_maintenance()"); res = q.fetchone()[1]
+ok(res["escalated"] >= 1, "overdue escalated")
+as_user(hr); ok(any(n["kind"] == "overdue" for n in rpc("my_notifications")), "HR told it's overdue")
+sudo("select set_config('request.jwt.claim.sub', '', false), public.run_maintenance()"); ok(q.fetchone()[1]["escalated"] == 0, "escalates only once")
+as_user(sa); rpc("sa_assign", late, {"worker_id": str(wk), "visit_at": "2026-12-03T17:00:00+05:30"})
+as_user(wk); rpc("mark_work_done", late, None, "x.jpg")
+sudo("update complaints set done_at = now() - interval '80 hours' where id = %s", late)
+sudo("select set_config('request.jwt.claim.sub', '', false), public.run_maintenance()"); ok(q.fetchone()[1]["auto_closed"] == 1, "auto-closed after 72h")
+as_user(stu)
+old = rpc("submit_complaint", {"kind": "personal", "category": "pest", "title": "Ants near window"})
+sudo("update complaints set created_at = now() - interval '13 hours' where id = %s", old)
+sudo("select set_config('request.jwt.claim.sub', '', false), public.run_maintenance()"); ok(q.fetchone()[1]["reminded"] == 1, "HR reminded of untriaged complaint")
+
+print("Infra Sec (admin) is oversight only")
+as_user(adm)
+kinds = [n["kind"] for n in rpc("my_notifications")]
+ok("sos" in kinds and "overdue" in kinds, "Infra Sec gets SOS and overdue alerts")
+as_user(stu); x = rpc("submit_complaint", {"kind": "personal", "category": "other", "title": "Window latch loose"})
+as_user(adm)
+ok(fails("hr_set_priority", x, "low", None, contains="not hr"), "Infra Sec cannot set priority (not HR)")
+ok(fails("hr_send_back", x, "?", contains="not hr"), "Infra Sec cannot send back")
+ok(rpc("get_complaint", x)["id"] == x, "Infra Sec can still see every complaint")
+as_user(hr); rpc("hr_set_priority", x, "low")
+as_user(adm); ok(fails("sa_assign", x, {"worker_id": str(wk), "visit_at": "2026-12-01T17:00:00+05:30"}, contains="sa office"), "Infra Sec cannot assign workers")
+ok(rpc("list_complaints", "hr") == [], "Infra Sec has no HR queue")
+
+print("Notice board")
+as_user(stu); ok(fails("board_post", {"hostel_id": 9, "kind": "notice", "title": "Party tonight"}, contains="only post"), "students cannot post")
+as_user(hr)
+w1 = rpc("board_post", {"hostel_id": 9, "kind": "water", "data": {"location": "2nd floor cooler", "tds": "640", "ph": "7.4", "tested_on": "2026-11-20"}})
+w2 = rpc("board_post", {"hostel_id": 9, "kind": "water", "data": {"location": "2nd Floor Cooler ", "tds": "145", "tested_on": "2026-11-27", "last_cleaned": "2026-11-26"}})
+rpc("board_post", {"hostel_id": 9, "kind": "water", "data": {"location": "Ground floor RO", "tds": "90", "tested_on": "2026-11-27"}})
+ok(fails("board_post", {"hostel_id": 9, "kind": "water", "data": {"location": "x", "tds": "abc"}}, contains="tds"), "TDS must be a number")
+ok(fails("board_post", {"hostel_id": 12, "kind": "notice", "title": "Hello H12"}, contains="only post"), "HR cannot post for another hostel")
+ok(fails("board_post", {"kind": "notice", "title": "All hostels"}, contains="all hostels"), "HR cannot post to all hostels")
+rpc("board_post", {"hostel_id": 9, "kind": "outage", "title": "Old outage", "data": {"utility": "water"},
+                   "starts_at": "2026-01-01T10:00:00+05:30", "ends_at": "2026-01-01T12:00:00+05:30"})
+as_user(sa)
+rpc("board_post", {"kind": "outage", "title": "Campus power shutdown", "data": {"utility": "power"},
+                   "starts_at": "2030-01-05T10:00:00+05:30", "ends_at": "2030-01-05T13:00:00+05:30"})
+ok(fails("board_post", {"kind": "outage", "title": "x outage", "starts_at": "2030-01-05T10:00:00+05:30", "ends_at": "2030-01-05T09:00:00+05:30"}, contains="after start"), "outage end must be after start")
+as_user(mate)
+b = rpc("board_view", 9)
+ok(len(b["water"]) == 2, "water card shows latest reading per cooler (case/space-insensitive)")
+cool = [w for w in b["water"] if w["location"].lower().startswith("2nd")][0]
+ok(float(cool["tds"]) == 145 and len(cool["history"]) == 2, "latest TDS shown with history")
+titles = [x["title"] for x in b["posts"]]
+ok("Campus power shutdown" in titles and "Old outage" not in titles, "all-hostel post shown, finished outage hidden")
+ok(b["hrs"][0]["name"] == "Hostel Rep Nine", "HR contact listed")
+ok(rpc("board_unseen") >= 2, "unseen board posts counted")
+rpc("board_mark_seen"); ok(rpc("board_unseen") == 0, "mark seen clears badge")
+as_user(other_hostel); ok(fails("board_view", 9, contains="own hostel"), "students cannot read another hostel's board")
+ok(len(rpc("board_view", 12)["posts"]) == 1, "other hostel sees only the all-hostel post")
+as_user(mate); ok(fails("board_delete", w1, contains="author"), "residents cannot delete posts")
+as_user(sa); rpc("board_delete", w1)
+as_user(mate); ok(len(rpc("board_view", 9)["water"][0]["history"]) >= 1, "SA can delete a post")
+
+print("Restore bin for removed posts")
+as_user(hr); n1 = rpc("board_post", {"hostel_id": 9, "kind": "notice", "title": "Lift under repair"})
+as_user(sa); rpc("board_delete", n1)
+as_user(mate); ok(all(x["id"] != n1 for x in rpc("board_view", 9)["posts"]), "removed post disappears from the board")
+ok(rpc("board_removed", 9) == [], "residents don't see the bin")
+ok(fails("board_restore", n1, contains="not allowed"), "residents cannot restore")
+as_user(sa); rm = rpc("board_removed", 9)
+ok(any(x["id"] == n1 and x["removed_by"] == "Mr Verma (SA)" for x in rm), "SA sees it in the bin with who removed it")
+as_user(hr); ok(any(x["id"] == n1 for x in rpc("board_removed", 9)), "author (HR) sees it in the bin")
+as_user(sa); rpc("board_restore", n1)
+as_user(mate); ok(any(x["id"] == n1 for x in rpc("board_view", 9)["posts"]), "restored post is back")
+as_user(hr); rpc("board_delete", n1)
+sudo("update board_posts set deleted_at = now() - interval '31 days' where id = %s", n1)
+as_user(hr); ok(fails("board_restore", n1, contains="30 days"), "can't restore after 30 days")
+sudo("select set_config('request.jwt.claim.sub', '', false), public.run_maintenance()")
+q.execute("select count(*) from board_posts where id = %s", (n1,)); ok(q.fetchone()[0] == 0, "maintenance purges posts older than 30 days in the bin")
+
+print("Duplicate prevention")
+as_user(stu)
+cool = rpc("submit_complaint", {"kind": "common", "category": "appliance", "title": "Water cooler not cooling", "location": "3rd floor"})
+ok(fails("submit_complaint", {"kind": "common", "category": "appliance", "title": "water cooler not cooling ", "location": "3rd floor"}, contains="already have"),
+   "same person can't file the same title twice")
+as_user(mate)
+sim = rpc("similar_complaints", {"kind": "common", "category": "appliance", "title": "cooler water is warm", "location": "3F"})
+ok(any(x["id"] == cool for x in sim["common"]), "similar common issue found by category + words")
+sim2 = rpc("similar_complaints", {"kind": "personal", "category": "electrical", "title": "cooler switch sparking", "location": "3rd floor"})
+ok(any(x["id"] == cool for x in sim2["common"]), "found across categories when words overlap enough")
+sim3 = rpc("similar_complaints", {"kind": "personal", "category": "pest", "title": "ants in cupboard"})
+ok(all(x["id"] != cool for x in sim3["common"]), "unrelated complaint not suggested")
+as_user(other_hostel)
+ok(all(x["id"] != cool for x in rpc("similar_complaints", {"kind": "common", "category": "appliance", "title": "cooler"})["common"]), "other hostels' issues not suggested")
+as_user(stu)
+ok(any(x["id"] == cool for x in rpc("similar_complaints", {"kind": "common", "category": "appliance", "title": "cooler again"})["mine"]), "my own open complaint flagged")
+
+print("Hostel-mates hear about common issues (in-app, no email)")
+as_user(hr); rpc("hr_set_priority", cool, "urgent")
+q.execute("reset role")
+q.execute("select email from notifications where user_id = %s and complaint_id = %s and kind = 'hostel_issue'", (mate, cool))
+r = q.fetchone(); ok(r is not None and r[0] is False, "hostel-mate gets an in-app alert, not an email")
+q.execute("select count(*) from notifications where user_id = %s and complaint_id = %s and kind = 'hostel_issue'", (other_hostel, cool))
+ok(q.fetchone()[0] == 0, "other hostels not alerted")
+q.execute("select count(*) from notifications where user_id = %s and complaint_id = %s and kind = 'hostel_issue'", (stu, cool))
+ok(q.fetchone()[0] == 0, "reporter not alerted about their own issue")
+q.execute("select bool_and(email) from notifications where kind <> 'hostel_issue'"); ok(q.fetchone()[0] is True, "all other alerts still email")
+
+print("TV display screen")
+as_user(stu); ok(fails("admin_display_token", 9, False, contains="admin"), "only Infra Sec creates display links")
+as_user(adm); tok = rpc("admin_display_token", 9, False)
+ok(len(tok) >= 32 and rpc("admin_display_token", 9, False) == tok, "display token stable until rotated")
+as_user(stu)
+q.execute("select count(*) from public.display_tokens"); ok(q.fetchone()[0] == 0, "students cannot read display tokens")
+q.execute("reset role"); q.execute("select set_config('request.jwt.claim.sub', '', false)"); q.execute("set role anon")
+pb = rpc("public_board", 9, tok)
+ok(pb["hostel_id"] == 9 and all(h["room"] is None for h in pb["hrs"]), "TV screen works logged-out, no room numbers")
+ok(all(p_["author"] is None for p_ in pb["posts"]), "TV screen hides post authors")
+ok(fails("public_board", 9, "wrong-token-wrong-token-xx", contains="invalid"), "wrong token refused")
+ok(fails("public_board", 12, tok, contains="invalid"), "token only opens its own hostel")
+ok(fails("board_view", 9, contains="permission"), "logged-out cannot use the normal board")
+as_user(adm); tok2 = rpc("admin_display_token", 9, True)
+q.execute("reset role"); q.execute("select set_config('request.jwt.claim.sub', '', false)"); q.execute("set role anon")
+ok(fails("public_board", 9, tok, contains="invalid") and rpc("public_board", 9, tok2)["hostel_id"] == 9, "rotating the token kills the old link")
+q.execute("reset role")
+
+print("Dashboard + permissions")
+as_user(other_hostel); s = rpc("dashboard_stats")
+ok(s["resolved_30d"] >= 3 and "by_hostel" in s, "dashboard works for any student")
+as_user(stu); ok(fails("run_maintenance", contains="permission"), "students cannot run maintenance")
+q.execute("select count(*) from public.complaints"); ok(q.fetchone()[0] == 0, "direct table select blocked by RLS")
+q.execute("select count(*) from public.notifications"); n_own = q.fetchone()[0]
+ok(n_own > 0, "own notifications readable directly")
+try:
+    q.execute("update public.complaints set status='resolved'"); ok(q.rowcount == 0, "direct update does nothing")
+except psycopg2.Error:
+    ok(True, "direct update blocked")
+q.execute("reset role"); q.execute("select set_config('request.jwt.claim.sub', '', false)"); q.execute("set role anon")
+ok(fails("dashboard_stats", contains="permission"), "logged-out visitors cannot call anything")
+q.execute("reset role")
+print(f"\nAll {passed} checks passed")
